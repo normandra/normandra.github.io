@@ -3,422 +3,218 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Norman Mahendra — Software Engineer @ Google</title>
-<meta name="description" content="Norman Mahendra — Software Engineer at Google working on Agent Search (Vertex AI Search). Previously Payments at Zalando, Co-Founder at erganto, Computer Vision at DCAITI, TU Berlin CS." />
+<title>Norman Mahendra</title>
+<meta name="description" content="Norman Mahendra — Software engineer at Google. Career notes, live browser apps, and side projects." />
 <meta name="author" content="Norman Mahendra" />
-<meta name="theme-color" content="#05070d" />
-<meta property="og:type" content="website" />
-<meta property="og:title" content="Norman Mahendra — Software Engineer @ Google" />
-<meta property="og:description" content="Career progression from TU Berlin & DCAITI to erganto, Zalando Payments, and Google Vertex AI Search — plus live interactive web apps and games on GitHub Pages." />
-<meta property="og:url" content="https://normandra.github.io/" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500;1,9..144,600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+document.documentElement.classList.add('js-ready');
+if (localStorage.getItem('nm_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+</script>
 <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-<div class="ambient-mesh" aria-hidden="true"></div>
-<canvas id="stage3d" aria-hidden="true"></canvas>
-<!-- Act 0: "The Last Boring Slide" Homage to 2014 Unfinished Template -->
-<div id="act0-overlay" class="act0-overlay is-hidden" role="dialog" aria-modal="true" aria-label="2014 to 2026 site transformation intro">
-<div class="act0-slide">
-<div class="act0-legacy-nav">
-<span>Start Bootstrap · normandra.github.io</span>
-<div class="act0-legacy-links" aria-hidden="true"><span>Portfolio</span><span>About</span><span>Contact</span></div>
-</div>
-<div class="act0-legacy-hero">
-<div class="act0-legacy-avatar" aria-hidden="true">2014</div>
-<h2>unfinished site</h2>
-<div class="act0-star-rule" aria-hidden="true"><span></span><span>★</span><span></span></div>
-<p class="act0-legacy-sub">lazy dev</p>
-</div>
-<div class="act0-legacy-body">
-<p class="act0-quote">“still havent got time to update this site. sorry.”</p>
-<div class="act0-override">
-<code class="act0-cmd">&gt; overwriting 2014 template... compiling 2026 spatial build</code>
-<button id="act0-skip" class="act0-skip-btn" type="button">Skip / Shatter ↵</button>
-</div>
-</div>
-<span class="act0-slide-num" aria-hidden="true">Slide 01</span>
-<div class="act0-slide-bar" aria-hidden="true"><div class="act0-slide-bar-fill"></div></div>
-</div>
-</div>
-<!-- Floating Smoked-Glass HUD -->
-<header class="hud">
-<a class="hud-brand" href="#overview">
-<span class="hud-monogram" aria-hidden="true">NM</span>
-<span class="hud-name">Norman Mahendra</span>
-<span class="hud-status"><span class="pulse-dot" aria-hidden="true"></span>Google · Poland</span>
-</a>
-<div class="hud-telemetry" aria-hidden="true">
-<span id="hud-chapter" class="hud-chapter">01 / OVERVIEW</span>
-<span id="hud-stage-label" class="hud-stage-label">3D STAGE · GEODESIC ORBIT</span>
-</div>
-<nav class="hud-nav" aria-label="Primary navigation">
-<a class="hud-link" data-chapter="career" href="#career">Career</a>
-<a class="hud-link" data-chapter="live-projects" href="#live-projects">Live</a>
-<a class="hud-link" data-chapter="github-lab" href="#github-lab">GitHub</a>
-<a class="hud-link" data-chapter="connect" href="#connect">Connect</a>
-<button id="replay-intro-btn" class="hud-replay" type="button" title="Replay 2014 to 2026 site transformation">↺ 2014→2026</button>
+<div id="scroll-line" class="scroll-line" aria-hidden="true"></div>
+<header class="top-nav">
+<a class="brand" href="#top">normandra</a>
+<nav class="nav-links" aria-label="Main">
+<a href="#career">career</a>
+<a href="#projects">projects</a>
+<a href="#contact">say hi</a>
+<button id="theme-btn" class="theme-btn" type="button" aria-label="Toggle color theme" aria-pressed="false">☾</button>
 </nav>
 </header>
-<aside class="chapter-rail" aria-label="Section chapters">
-<button class="rail-pip is-active" type="button" data-chapter="overview" data-label="01 · Overview" aria-label="Jump to Overview"></button>
-<button class="rail-pip" type="button" data-chapter="career" data-label="02 · Career" aria-label="Jump to Career Progression"></button>
-<button class="rail-pip" type="button" data-chapter="live-projects" data-label="03 · Live Apps" aria-label="Jump to Live on GitHub Pages"></button>
-<button class="rail-pip" type="button" data-chapter="github-lab" data-label="04 · GitHub Lab" aria-label="Jump to GitHub Lab"></button>
-<button class="rail-pip" type="button" data-chapter="connect" data-label="05 · Connect" aria-label="Jump to Connect"></button>
-</aside>
-<main class="page-main">
-<!-- 01 · OVERVIEW -->
-<section id="overview" class="hero" aria-labelledby="hero-heading">
-<div>
-<div class="hero-badge"><span class="pulse-dot" aria-hidden="true"></span><span>GOOGLE · AGENT SEARCH (VERTEX AI SEARCH) · POLAND</span></div>
-<h1 id="hero-heading" class="hero-title">Norman Mahendra<br /><span class="serif-italic">Systems, search &amp; interactive worlds.</span></h1>
-<p class="hero-subtitle">
-Software Engineer at <strong>Google</strong> building <strong>Agent Search (Vertex AI Search)</strong> in C++.
-Previously <strong>4.5 years</strong> engineering distributed <strong>Payments</strong> at Zalando SE,
-co-founder working on <strong>graph optimization</strong> at erganto, real-time <strong>Android computer vision</strong> at DCAITI,
-and B.Sc. Computer Science at <strong>TU Berlin</strong>.
+<main id="top" class="wrap">
+<section class="hero reveal">
+<button id="status-btn" class="status-btn" type="button" title="Click for another status">finally updated after ~12 years</button>
+<h1>Norman Mahendra</h1>
+<p class="hero-role">Software engineer at Google.</p>
+<p class="hero-copy">
+For over a decade this URL was a Bootstrap template apologizing for being unfinished. Now it’s a quiet page about my career, guitar tools, powerlifting trackers, and a Shiba Inu fighting hordes in 3D.
 </p>
-<div class="hero-actions">
-<a class="btn btn-primary" href="#live-projects">Explore Live Apps ↓</a>
-<a class="btn btn-ghost" href="#career">Career Story</a>
-<a class="btn btn-ghost" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-<a class="btn btn-ghost" href="https://www.linkedin.com/in/norman-mahendra/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+<div class="link-row">
+<a class="ul-link" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<a class="ul-link" href="https://www.linkedin.com/in/norman-mahendra/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+<button class="ul-link" type="button" data-copy-email>Email</button>
+<span class="copy-note" aria-live="polite"></span>
 </div>
-</div>
-<aside class="glass-card hero-panel" aria-label="Interactive 3D stage and quick facts">
-<div class="panel-header"><span id="panel-stage-label">3D STAGE · GEODESIC ORBIT</span><span>0 KB BUNDLER</span></div>
-<div class="scene-switcher" role="group" aria-label="Preview 3D background topology">
-<button class="scene-btn is-active" type="button" data-scene="hero">Orbit</button>
-<button class="scene-btn" type="button" data-scene="google">Agent Search</button>
-<button class="scene-btn" type="button" data-scene="zalando">Payments Mesh</button>
-<button class="scene-btn" type="button" data-scene="erganto">Graph Opt</button>
-<button class="scene-btn" type="button" data-scene="dcaiti">CV Frustum</button>
-<button class="scene-btn" type="button" data-scene="tuberlin">4D Hypercube</button>
-</div>
-<div class="metric-grid">
-<div class="metric-tile"><div class="metric-value">Google</div><div class="metric-label">Dec 2025 – Present · Agent Search</div></div>
-<div class="metric-tile"><div class="metric-value">4 yrs 6 mos</div><div class="metric-label">Zalando SE · Payments (Java/K8s)</div></div>
-<div class="metric-tile"><div class="metric-value">5 Live Apps</div><div class="metric-label">Playable &amp; interactive on GH Pages</div></div>
-<div class="metric-tile"><div class="metric-value">TU Berlin</div><div class="metric-label">2016–2020 · B.Sc. Computer Science</div></div>
-</div>
-<div class="kbd-hint"><span>Navigate chapters</span><span><kbd>J</kbd> / <kbd>K</kbd> or <kbd>1</kbd>–<kbd>5</kbd></span></div>
-</aside>
 </section>
-<!-- 02 · CAREER PROGRESSION -->
-<section id="career" class="section-block" aria-labelledby="career-heading">
+<section id="career" class="section reveal" aria-labelledby="career-heading">
 <div class="section-head">
-<div>
-<span class="eyebrow">02 / CAREER PROGRESSION</span>
-<h2 id="career-heading" class="section-title">From TU Berlin CS to <span class="serif-italic">Vertex AI Search.</span></h2>
-<p class="section-desc">A decade progressing from real-time mobile computer vision and startup graph algorithms to European-scale payment infrastructure and Google-scale agentic search.</p>
-</div>
-<div class="career-controls">
-<button id="career-order-btn" class="toggle-btn" type="button" aria-pressed="false">Order: Latest First ⇅</button>
+<h2 id="career-heading" class="section-label">Career</h2>
+<div class="tone-switch" role="group" aria-label="Career description tone">
+<button class="tone-btn is-active" type="button" data-tone="minimal" aria-pressed="true">Minimal</button>
+<button class="tone-btn" type="button" data-tone="honest" aria-pressed="false">Honest</button>
+<button class="tone-btn" type="button" data-tone="linkedin" aria-pressed="false">LinkedIn</button>
 </div>
 </div>
-<div id="trajectory-ribbon" class="trajectory-ribbon" role="group" aria-label="Career timeline ribbon">
-<button class="ribbon-stop is-active" type="button" data-career-id="google" data-order="0" style="--span:1.4;--stop-color:#4285f4"><span class="ribbon-year">Dec 2025 – Present</span><span class="ribbon-org">Google · Agent Search</span></button>
-<button class="ribbon-stop" type="button" data-career-id="zalando" data-order="1" style="--span:1.8;--stop-color:#ff6900"><span class="ribbon-year">Jun 2021 – Nov 2025</span><span class="ribbon-org">Zalando SE · Payments</span></button>
-<button class="ribbon-stop" type="button" data-career-id="erganto" data-order="2" style="--span:1.4;--stop-color:#a78bfa"><span class="ribbon-year">Aug 2020 – May 2021</span><span class="ribbon-org">erganto · Co-Founder</span></button>
-<button class="ribbon-stop" type="button" data-career-id="dcaiti" data-order="3" style="--span:1.5;--stop-color:#10b981"><span class="ribbon-year">May 2018 – Aug 2020</span><span class="ribbon-org">DCAITI · Android CV</span></button>
-<button class="ribbon-stop" type="button" data-career-id="tuberlin" data-order="4" style="--span:1.4;--stop-color:#f43f5e"><span class="ribbon-year">2016 – 2020</span><span class="ribbon-org">TU Berlin · B.Sc. CS</span></button>
-</div>
-<div id="career-list" class="career-list">
-<article class="glass-card career-card is-active" data-career-id="google" data-order="0" style="--card-accent:#4285f4">
-<div class="career-meta"><span class="career-dates">Dec 2025 – Present</span><span class="career-duration">Poland · Full-time</span><span class="career-type">Current Role</span></div>
-<div>
-<div class="career-head"><h3 class="career-role">Software Engineer</h3><span class="career-org">Google</span></div>
-<p class="career-focus">Building <strong>Agent Search (Vertex AI Search)</strong> — low-latency retrieval, ranking, and agentic search infrastructure engineered in <strong>C++</strong>.</p>
-<div class="chip-row"><span class="chip">C++</span><span class="chip">Vertex AI Search</span><span class="chip">Agent Search</span></div>
-</div>
+<div id="career-timeline" class="timeline">
+<div class="timeline-track" aria-hidden="true"><div id="career-line-fill" class="timeline-fill"></div></div>
+<article class="career-item">
+<div class="career-top"><span class="career-org">Google</span><span class="career-dates">2025 — Present</span></div>
+<p class="career-desc" data-role="google">Software Engineer</p>
 </article>
-<article class="glass-card career-card" data-career-id="zalando" data-order="1" style="--card-accent:#ff6900">
-<div class="career-meta"><span class="career-dates">Jun 2021 – Nov 2025</span><span class="career-duration">4 yrs 6 mos · Full-time</span><span class="career-type">Payments Platform</span></div>
-<div>
-<div class="career-head"><h3 class="career-role">Software Engineer</h3><span class="career-org">Zalando SE</span></div>
-<p class="career-focus">Engineered mission-critical <strong>Payments &amp; Payment Integration</strong> services powering European checkout reliability, cloud orchestration, and service resilience.</p>
-<div class="chip-row"><span class="chip">Java</span><span class="chip">Spring Boot</span><span class="chip">Kubernetes</span><span class="chip">AWS</span></div>
-</div>
+<article class="career-item">
+<div class="career-top"><span class="career-org">Zalando SE</span><span class="career-dates">2021 — 2025</span></div>
+<p class="career-desc" data-role="zalando">Software Engineer — Payments &amp; Payment Integration</p>
 </article>
-<article class="glass-card career-card" data-career-id="erganto" data-order="2" style="--card-accent:#a78bfa">
-<div class="career-meta"><span class="career-dates">Aug 2020 – May 2021</span><span class="career-duration">10 mos · Berlin · Full-time</span><span class="career-type">Startup / Co-Founder</span></div>
-<div>
-<div class="career-head"><h3 class="career-role">Software Developer / Co-Founder</h3><span class="career-org">erganto</span></div>
-<p class="career-focus">Co-founded and built algorithmic <strong>graph optimization</strong> pipelines and scenario modeling software in Berlin.</p>
-<div class="chip-row"><span class="chip">Graph Optimization</span><span class="chip">Algorithms</span><span class="chip">Co-Founder</span></div>
-</div>
+<article class="career-item">
+<div class="career-top"><span class="career-org">erganto</span><span class="career-dates">2020 — 2021</span></div>
+<p class="career-desc" data-role="erganto">Co-Founder &amp; Software Developer — Graph Optimization</p>
 </article>
-<article class="glass-card career-card" data-career-id="dcaiti" data-order="3" style="--card-accent:#10b981">
-<div class="career-meta"><span class="career-dates">May 2018 – Aug 2020</span><span class="career-duration">2 yrs 4 mos · Berlin · Part-time</span><span class="career-type">Automotive Research</span></div>
-<div>
-<div class="career-head"><h3 class="career-role">Student Software Engineer</h3><span class="career-org">Daimler Center for Automotive Information Technology Innovations (DCAITI)</span></div>
-<p class="career-focus">Developed <strong>real-time computer vision on Android</strong> pipelines for automotive research alongside undergraduate studies.</p>
-<div class="chip-row"><span class="chip">C++</span><span class="chip">Java</span><span class="chip">Android</span><span class="chip">Computer Vision</span></div>
-</div>
+<article class="career-item">
+<div class="career-top"><span class="career-org">DCAITI</span><span class="career-dates">2018 — 2020</span></div>
+<p class="career-desc" data-role="dcaiti">Student Software Engineer — Real-time Computer Vision on Android</p>
 </article>
-<article class="glass-card career-card" data-career-id="tuberlin" data-order="4" style="--card-accent:#f43f5e">
-<div class="career-meta"><span class="career-dates">2016 – 2020</span><span class="career-duration">Berlin, Germany</span><span class="career-type">Education</span></div>
-<div>
-<div class="career-head"><h3 class="career-role">Bachelor's degree, Computer Science</h3><span class="career-org">Technische Universität Berlin</span></div>
-<p class="career-focus">Foundations in algorithms, distributed systems, and interactive graphics — plus Berlin hackathons such as <strong>Coding Da Vinci</strong>.</p>
-<div class="chip-row"><span class="chip">B.Sc. Computer Science</span><span class="chip">Algorithms</span><span class="chip">Systems</span></div>
-</div>
+<article class="career-item">
+<div class="career-top"><span class="career-org">Technische Universität Berlin</span><span class="career-dates">2016 — 2020</span></div>
+<p class="career-desc" data-role="tuberlin">B.Sc. Computer Science</p>
 </article>
 </div>
 </section>
-<!-- 03 · LIVE ON GITHUB PAGES -->
-<section id="live-projects" class="section-block" aria-labelledby="live-heading">
+<section id="projects" class="section reveal" aria-labelledby="projects-heading">
 <div class="section-head">
+<h2 id="projects-heading" class="section-label">Live on GitHub Pages</h2>
+</div>
+<div class="live-grid">
+<article class="card card--wide">
 <div>
-<span class="eyebrow">03 / LIVE ON GITHUB PAGES</span>
-<h2 id="live-heading" class="section-title">Interactive apps <span class="serif-italic">live in your browser.</span></h2>
-<p class="section-desc">Every project below is deployed and playable right now on GitHub Pages — spanning a 3D Godot roguelite, a Web Audio guitar study bench, an offline-first lifting PWA, graph topology analysis, and arcade classics.</p>
+<div class="card-top">
+<h3 class="card-title">Paw &amp; Prism</h3>
+<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
 </div>
+<p class="card-desc">Mochi the Shiba fights arena hordes, forges cards on an anvil, and visits 3-minute caravan shops. Playable 3D Godot roguelite right in your browser.</p>
 </div>
-<div class="bento-grid">
-<!-- Featured: Paw & Prism -->
-<article class="glass-card project-card project-card--featured" data-accent1="#f59e0b" data-accent2="#ec4899" style="--proj-accent:#f59e0b">
-<div class="project-art">
-<svg viewBox="0 0 420 250" role="img" aria-label="Paw & Prism arena, prism gem, and forged card illustration">
-<defs><linearGradient id="prismGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fbbf24"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs>
-<rect x="20" y="24" width="194" height="202" rx="14" fill="rgba(255,255,255,0.025)" stroke="rgba(251,191,36,0.28)" stroke-width="1.5"/>
-<circle cx="117" cy="125" r="72" fill="none" stroke="rgba(255,255,255,0.08)" stroke-dasharray="4 6"/>
-<circle cx="117" cy="125" r="42" fill="none" stroke="rgba(244,114,182,0.28)" stroke-width="1.2"/>
-<polygon points="117,78 151,125 117,172 83,125" fill="url(#prismGrad)" fill-opacity="0.24" stroke="url(#prismGrad)" stroke-width="2"/>
-<polygon points="117,94 135,125 117,156 99,125" fill="url(#prismGrad)" fill-opacity="0.45"/>
-<circle cx="62" cy="74" r="5" fill="#fbbf24"/><circle cx="176" cy="82" r="4" fill="#f472b6"/><circle cx="168" cy="176" r="5" fill="#22d3ee"/><circle cx="68" cy="170" r="4" fill="#fbbf24"/>
-<g transform="translate(232,34)" font-family="var(--font-mono)">
-<rect width="168" height="82" rx="10" fill="rgba(17,24,42,0.92)" stroke="#fbbf24" stroke-width="1.5"/>
-<text x="12" y="22" fill="#fbbf24" font-size="9" font-weight="700">CARAVAN SHOP · 03:00</text>
-<text x="12" y="42" fill="#f3f6fc" font-family="var(--font-sans)" font-size="12" font-weight="700">Template + Add-on</text>
-<text x="12" y="61" fill="#a5b2c8" font-size="9">10 Skills · 24 Add-ons</text>
-</g>
-<g transform="translate(232,132)" font-family="var(--font-mono)">
-<rect width="168" height="82" rx="10" fill="rgba(17,24,42,0.92)" stroke="#f472b6" stroke-width="1.5"/>
-<text x="12" y="22" fill="#f472b6" font-size="9" font-weight="700">12 RELICS · 3 BOSSES</text>
-<text x="12" y="42" fill="#f3f6fc" font-family="var(--font-sans)" font-size="12" font-weight="700">Anvil Card Forge</text>
-<text x="12" y="61" fill="#a5b2c8" font-size="9">Godot 4.7.2 WebGL</text>
-</g>
-</svg>
-</div>
-<div>
-<div class="project-kicker"><span>GODOT 4.7.2 · BROWSER ROGUELITE (v3.1)</span><span class="live-pill">● LIVE ON GH PAGES</span></div>
-<h3 class="project-title">Paw &amp; Prism</h3>
-<p class="project-summary">A 3D chibi-animal Vampire Survivors + Brotato arena + Slay-the-Spire card-forging roguelite starring <strong>Mochi the Shiba</strong>. Features 10 Template Ability Cards, 24 Permanent Add-on Cards, 12 Passive Relics, deterministic 3-minute Caravan Shops, animated anvil forging, and a 20-minute 3-boss gauntlet.</p>
-<div class="chip-row"><span class="chip">GDScript</span><span class="chip">Godot 4.7.2</span><span class="chip">Card Forging</span><span class="chip">Desktop + Mobile Touch</span></div>
-<div class="project-links">
-<a class="btn btn-primary" href="https://normandra.github.io/paw-and-prism/" target="_blank" rel="noopener noreferrer">Play Live ↗</a>
-<a class="btn btn-ghost" href="https://github.com/normandra/paw-and-prism" target="_blank" rel="noopener noreferrer">Source Repo</a>
-</div>
+<div class="card-actions">
+<a class="card-link" href="https://normandra.github.io/paw-and-prism/" target="_blank" rel="noopener noreferrer">Play ↗</a>
+<a class="card-link card-link--muted" href="https://github.com/normandra/paw-and-prism" target="_blank" rel="noopener noreferrer">Code</a>
 </div>
 </article>
-<!-- FretLab -->
-<article class="glass-card project-card" data-accent1="#d94826" data-accent2="#fbbf24" style="--proj-accent:#fbbf24">
-<div class="project-art">
-<svg viewBox="0 0 360 128" role="img" aria-label="Interactive FretLab guitar fretboard visualization">
-<rect x="16" y="20" width="328" height="82" rx="6" fill="#231611" stroke="rgba(251,191,36,0.35)" stroke-width="1.2"/>
-<g stroke="#475569" stroke-width="1.5"><line x1="65" y1="20" x2="65" y2="102" stroke="#64748b" stroke-width="2.5"/><line x1="119" y1="20" x2="119" y2="102"/><line x1="173" y1="20" x2="173" y2="102"/><line x1="227" y1="20" x2="227" y2="102"/><line x1="281" y1="20" x2="281" y2="102"/></g>
-<circle cx="146" cy="61" r="4" fill="rgba(255,255,255,0.12)"/><circle cx="254" cy="61" r="4" fill="rgba(255,255,255,0.12)"/>
-<line x1="16" y1="38" x2="344" y2="38" stroke="#94a3b8" stroke-width="1.1"/><line x1="16" y1="54" x2="344" y2="54" stroke="#cbd5e1" stroke-width="1.4"/><line x1="16" y1="70" x2="344" y2="70" stroke="#cbd5e1" stroke-width="1.7"/><line x1="16" y1="86" x2="344" y2="86" stroke="#94a3b8" stroke-width="2"/>
-<g id="fret-voicing-dots" font-family="var(--font-mono)" font-size="8.5" font-weight="700" text-anchor="middle">
-<g><circle cx="92" cy="38" r="9" fill="#22d3ee" stroke="#07090f" stroke-width="1.8"/><text x="92" y="41.2" fill="#050811">5</text></g>
-<g><circle cx="146" cy="54" r="9" fill="#d94826" stroke="#07090f" stroke-width="1.8"/><text x="146" y="57.2" fill="#fff">R</text></g>
-<g><circle cx="92" cy="70" r="9" fill="#22d3ee" stroke="#07090f" stroke-width="1.8"/><text x="92" y="73.2" fill="#050811">b7</text></g>
-<g><circle cx="146" cy="86" r="9" fill="#22d3ee" stroke="#07090f" stroke-width="1.8"/><text x="146" y="89.2" fill="#050811">b3</text></g>
-</g>
-</svg>
-<div class="fret-controls">
-<span id="fret-chord-label" class="fret-label">ii · Cm7 Drop 2 (pos 8)</span>
-<div class="fret-pills" role="group" aria-label="Switch jazz voicing preview">
-<button class="fret-pill is-active" type="button" data-chord="Cm7">Cm7</button>
-<button class="fret-pill" type="button" data-chord="F7">F7</button>
-<button class="fret-pill" type="button" data-chord="Bbmaj7">Bbmaj7</button>
-</div>
-</div>
-</div>
+<article class="card">
 <div>
-<div class="project-kicker"><span>WEB AUDIO DSP + LIVE MIC PITCH</span><span class="live-pill">● LIVE ON GH PAGES</span></div>
-<h3 class="project-title">FretLab — Guitar Study Bench</h3>
-<p class="project-summary">Zero-dependency guitar fretboard trainer and jazz improv lab featuring a 5-unit curriculum, Drop 2 / Shell / CAGED voicings, Karplus-Strong guitar synthesis, backing loop, and live YIN microphone pitch detection.</p>
-<div class="chip-row"><span class="chip">JavaScript</span><span class="chip">Web Audio API</span><span class="chip">YIN Pitch Detection</span></div>
-<div class="project-links">
-<a class="btn btn-primary" href="https://normandra.github.io/music-improv/" target="_blank" rel="noopener noreferrer">Open FretLab ↗</a>
-<a class="btn btn-ghost" href="https://github.com/normandra/music-improv" target="_blank" rel="noopener noreferrer">Source Repo</a>
+<div class="card-top">
+<h3 class="card-title">FretLab</h3>
+<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
 </div>
+<p class="card-desc">Guitar fretboard &amp; jazz improv practice bench with Web Audio synth and live mic pitch detection, so you can stop guessing where F# is on the G string.</p>
+</div>
+<div class="card-actions">
+<a class="card-link" href="https://normandra.github.io/music-improv/" target="_blank" rel="noopener noreferrer">Open ↗</a>
+<a class="card-link card-link--muted" href="https://github.com/normandra/music-improv" target="_blank" rel="noopener noreferrer">Code</a>
+<button id="pluck-btn" class="pluck-btn" type="button" title="Play a Cmaj9 chord">♪ pluck</button>
 </div>
 </article>
-<!-- PairLift -->
-<article class="glass-card project-card" data-accent1="#fb7185" data-accent2="#38bdf8" style="--proj-accent:#fb7185">
-<div class="project-art">
-<svg viewBox="0 0 360 154" role="img" aria-label="PairLift powerlifting target curve vs actual SVG chart">
-<line x1="28" y1="126" x2="332" y2="126" stroke="rgba(255,255,255,0.14)"/>
-<line x1="28" y1="86" x2="332" y2="86" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
-<line x1="28" y1="46" x2="332" y2="46" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
-<path d="M 36 114 L 322 36" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 5"/>
-<path d="M 36 116 L 94 98 L 152 88 L 210 66 L 268 54 L 322 31" fill="none" stroke="#fb7185" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<g fill="#fb7185"><circle cx="36" cy="116" r="4.5"/><circle cx="94" cy="98" r="4.5"/><circle cx="152" cy="88" r="4.5"/><circle cx="210" cy="66" r="4.5"/><circle cx="268" cy="54" r="4.5"/><circle cx="322" cy="31" r="6" stroke="#fff" stroke-width="2"/></g>
-<text x="28" y="24" fill="#fb7185" font-family="var(--font-mono)" font-size="10.5" font-weight="700">14-WK BLOCK · EPLEY 1RM + TARGET CURVE</text>
-</svg>
-</div>
+<article class="card">
 <div>
-<div class="project-kicker"><span>OFFLINE-FIRST PWA · 5 PROGRESSION MODELS</span><span class="live-pill">● LIVE ON GH PAGES</span></div>
-<h3 class="project-title">PairLift — Powerlifting Tracker</h3>
-<p class="project-summary">Mobile-first offline PWA supporting Linear Target Curves, 5/3/1 Waves, Bulgarian 1RM Everyday, GZCLP, and Custom milestones, complete with Epley 1RM math, interactive charts, and shareable Story/Square progress PNGs.</p>
-<div class="chip-row"><span class="chip">JavaScript PWA</span><span class="chip">Offline LocalStorage</span><span class="chip">SVG Charts</span></div>
-<div class="project-links">
-<a class="btn btn-primary" href="https://normandra.github.io/PowerLift/" target="_blank" rel="noopener noreferrer">Open PairLift ↗</a>
-<a class="btn btn-ghost" href="https://github.com/normandra/PowerLift" target="_blank" rel="noopener noreferrer">Source Repo</a>
+<div class="card-top">
+<h3 class="card-title">PairLift</h3>
+<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
 </div>
+<p class="card-desc">Offline powerlifting block tracker with target curves and 1RM math, because editing spreadsheets on a phone between sets is painful.</p>
+</div>
+<div class="card-actions">
+<a class="card-link" href="https://normandra.github.io/PowerLift/" target="_blank" rel="noopener noreferrer">Open ↗</a>
+<a class="card-link card-link--muted" href="https://github.com/normandra/PowerLift" target="_blank" rel="noopener noreferrer">Code</a>
 </div>
 </article>
-<!-- 4D Graph Visualizer -->
-<article class="glass-card project-card project-card--compact" data-accent1="#22d3ee" data-accent2="#a78bfa" style="--proj-accent:#22d3ee">
-<div class="project-art">
-<svg viewBox="0 0 360 144" role="img" aria-label="4D Graph Visualizer node centrality topology">
-<g stroke="rgba(34,211,238,0.34)" stroke-width="1.3">
-<line x1="180" y1="72" x2="96" y2="38"/><line x1="180" y1="72" x2="262" y2="38"/><line x1="180" y1="72" x2="84" y2="108"/><line x1="180" y1="72" x2="274" y2="106"/>
-<line x1="96" y1="38" x2="262" y2="38" stroke="rgba(167,139,250,0.4)"/><line x1="96" y1="38" x2="84" y2="108"/><line x1="262" y1="38" x2="274" y2="106"/><line x1="84" y1="108" x2="274" y2="106" stroke="rgba(167,139,250,0.4)"/>
-</g>
-<circle cx="180" cy="72" r="14" fill="#22d3ee" fill-opacity="0.24" stroke="#22d3ee" stroke-width="2"/><circle cx="180" cy="72" r="5" fill="#fff"/>
-<circle cx="96" cy="38" r="7" fill="#a78bfa"/><circle cx="262" cy="38" r="7" fill="#22d3ee"/><circle cx="84" cy="108" r="6" fill="#22d3ee"/><circle cx="274" cy="106" r="7" fill="#a78bfa"/>
-<text x="18" y="24" fill="#22d3ee" font-family="var(--font-mono)" font-size="10">BETWEENNESS · DEGREE · CLOSENESS · 3D</text>
-</svg>
-</div>
+<article class="card">
 <div>
-<div class="project-kicker"><span>HOSTED ON /4d_vis/</span><span class="live-pill">● LIVE ON GH PAGES</span></div>
-<h3 class="project-title">4D Graph Visualizer</h3>
-<p class="project-summary">Interactive conflict-graph explorer computing betweenness, degree, closeness, and eccentricity centrality with 3D projection.</p>
-<div class="chip-row"><span class="chip">Graph Theory</span><span class="chip">Centrality Metrics</span><span class="chip">Vis.js</span></div>
-<div class="project-links">
-<a class="btn btn-primary" href="./4d_vis/" target="_blank" rel="noopener noreferrer">Launch /4d_vis/ ↗</a>
-<a class="btn btn-ghost" href="https://github.com/normandra/normandra.github.io/tree/master/4d_vis" target="_blank" rel="noopener noreferrer">Source Folder</a>
+<div class="card-top">
+<h3 class="card-title">4D Graph Visualizer</h3>
+<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
 </div>
+<p class="card-desc">Conflict-graph topology explorer with centrality metrics and 3D layout. Somehow survived untouched since 2019.</p>
+</div>
+<div class="card-actions">
+<a class="card-link" href="./4d_vis/" target="_blank" rel="noopener noreferrer">Open ↗</a>
+<a class="card-link card-link--muted" href="https://github.com/normandra/normandra.github.io/tree/master/4d_vis" target="_blank" rel="noopener noreferrer">Code</a>
 </div>
 </article>
-<!-- Pman -->
-<article class="glass-card project-card project-card--compact" data-accent1="#facc15" data-accent2="#38bdf8" style="--proj-accent:#facc15">
-<div class="project-art">
-<svg viewBox="0 0 360 144" role="img" aria-label="Pman Pac-Man grid maze illustration">
-<rect x="28" y="24" width="304" height="96" rx="10" fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.45"/>
-<rect x="64" y="46" width="54" height="16" rx="4" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-opacity="0.5"/>
-<rect x="242" y="46" width="54" height="16" rx="4" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-opacity="0.5"/>
-<path d="M 118 92 L 136 82 A 20 20 0 1 0 136 102 Z" fill="#facc15"/>
-<circle cx="164" cy="92" r="3.5" fill="#fde68a"/><circle cx="192" cy="92" r="3.5" fill="#fde68a"/><circle cx="220" cy="92" r="3.5" fill="#fde68a"/>
-<path d="M 256 106 V 84 a 13 13 0 0 1 26 0 v 22 l -6 -5 l -7 5 l -7 -5 Z" fill="#fb7185"/>
-<circle cx="264" cy="83" r="2.5" fill="#fff"/><circle cx="274" cy="83" r="2.5" fill="#fff"/>
-</svg>
-</div>
+<article class="card">
 <div>
-<div class="project-kicker"><span>VANILLA JAVASCRIPT ARCADE</span><span class="live-pill">● LIVE ON GH PAGES</span></div>
-<h3 class="project-title">Pman</h3>
-<p class="project-summary">Grid-based classic Pac-Man arcade remake written in pure HTML, CSS, and vanilla JavaScript with keyboard controls and live scoring.</p>
-<div class="chip-row"><span class="chip">JavaScript</span><span class="chip">Grid AI</span><span class="chip">Zero Dependencies</span></div>
-<div class="project-links">
-<a class="btn btn-primary" href="https://normandra.github.io/pman/" target="_blank" rel="noopener noreferrer">Play Pman ↗</a>
-<a class="btn btn-ghost" href="https://github.com/normandra/pman" target="_blank" rel="noopener noreferrer">Source Repo</a>
+<div class="card-top">
+<h3 class="card-title">Pman</h3>
+<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
 </div>
+<p class="card-desc">A Pac-Man clone in vanilla JS. Every developer has to build one eventually.</p>
+</div>
+<div class="card-actions">
+<a class="card-link" href="https://normandra.github.io/pman/" target="_blank" rel="noopener noreferrer">Play ↗</a>
+<a class="card-link card-link--muted" href="https://github.com/normandra/pman" target="_blank" rel="noopener noreferrer">Code</a>
 </div>
 </article>
 </div>
+<h3 class="section-label sub-label">More on GitHub</h3>
+<div class="archive-list">
+<a class="archive-row" href="https://github.com/normandra/fire-water-grass" target="_blank" rel="noopener noreferrer">
+<span class="archive-name">fire-water-grass</span>
+<span class="archive-desc">3D elemental simulation in Godot</span>
+<span class="archive-arrow" aria-hidden="true">↗</span>
+</a>
+<a class="archive-row" href="https://github.com/normandra/cellularAutomata" target="_blank" rel="noopener noreferrer">
+<span class="archive-name">cellularAutomata</span>
+<span class="archive-desc">Pixel trees that drink rain, bloom, and drop seeds</span>
+<span class="archive-arrow" aria-hidden="true">↗</span>
+</a>
+<a class="archive-row" href="https://github.com/normandra/plinko-roguelike" target="_blank" rel="noopener noreferrer">
+<span class="archive-name">plinko-roguelike</span>
+<span class="archive-desc">Plinko, except it’s a roguelike</span>
+<span class="archive-arrow" aria-hidden="true">↗</span>
+</a>
+<a class="archive-row" href="https://github.com/normandra/neuro_usability" target="_blank" rel="noopener noreferrer">
+<span class="archive-name">neuro_usability</span>
+<span class="archive-desc">Posture estimation experiment</span>
+<span class="archive-arrow" aria-hidden="true">↗</span>
+</a>
+<a class="archive-row" href="https://github.com/normandra/AI" target="_blank" rel="noopener noreferrer">
+<span class="archive-name">AI</span>
+<span class="archive-desc">A 2016 perceptron looking for triangles</span>
+<span class="archive-arrow" aria-hidden="true">↗</span>
+</a>
+<a class="archive-row" href="https://github.com/normandra/TheBook" target="_blank" rel="noopener noreferrer">
+<span class="archive-name">TheBook</span>
+<span class="archive-desc">Coding Da Vinci Berlin hackathon project</span>
+<span class="archive-arrow" aria-hidden="true">↗</span>
+</a>
+</div>
+<a class="archive-more" href="https://github.com/normandra?tab=repositories" target="_blank" rel="noopener noreferrer">All 30 repositories on GitHub ↗</a>
 </section>
-<!-- 04 · MORE ON GITHUB & STACK -->
-<section id="github-lab" class="section-block" aria-labelledby="lab-heading">
-<div class="section-head">
-<div>
-<span class="eyebrow">04 / GITHUB LAB &amp; STACK</span>
-<h2 id="lab-heading" class="section-title">Simulations, AI experiments &amp; <span class="serif-italic">hackathons.</span></h2>
-<p class="section-desc">Selected experiments from 30 public repositories on GitHub — Godot cellular automata, computer vision, early neural nets, and Berlin cultural hackathons.</p>
+<section id="contact" class="section reveal" aria-labelledby="contact-heading">
+<h2 id="contact-heading" class="contact-title">Say hi</h2>
+<p class="contact-copy">My old site had a contact form that didn’t work. I deleted it to save us both the disappointment — just send an email.</p>
+<div class="link-row">
+<button class="ul-link" type="button" data-copy-email>mahendra.norman@gmail.com</button>
+<a class="ul-link" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+<a class="ul-link" href="https://www.linkedin.com/in/norman-mahendra/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+<span class="copy-note" aria-live="polite"></span>
 </div>
-<div class="filter-bar" role="group" aria-label="Filter GitHub Lab repositories">
-<button class="filter-pill is-active" type="button" data-filter="all" aria-pressed="true">All</button>
-<button class="filter-pill" type="button" data-filter="godot" aria-pressed="false">Godot &amp; 3D Sims</button>
-<button class="filter-pill" type="button" data-filter="ai" aria-pressed="false">AI &amp; Vision</button>
-<button class="filter-pill" type="button" data-filter="web" aria-pressed="false">Web &amp; Hackathons</button>
-</div>
-</div>
-<div class="lab-grid">
-<a class="glass-card lab-card" data-category="godot" href="https://github.com/normandra/fire-water-grass" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#355570"></span>GDScript</span><span>★ 1 · Godot 3D</span></div><h3 class="lab-name">fire-water-grass</h3><p class="lab-desc">3D elemental fire-water-grass simulation built in Godot Engine.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card" data-category="godot" href="https://github.com/normandra/cellularAutomata" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#355570"></span>GDScript</span><span>★ 1 · Godot 4.1</span></div><h3 class="lab-name">cellularAutomata</h3><p class="lab-desc">2D tree automata simulation where rain, roots, branches, leaves, flowers, and seeds evolve on a tilemap.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card" data-category="godot" href="https://github.com/normandra/plinko-roguelike" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#355570"></span>GDScript</span><span>Godot Prototype</span></div><h3 class="lab-name">plinko-roguelike</h3><p class="lab-desc">Physics-driven Plinko meets roguelike deck progression prototype.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card" data-category="ai" href="https://github.com/normandra/neuro_usability" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#3178c6"></span>TypeScript</span><span>Computer Vision</span></div><h3 class="lab-name">neuro_usability</h3><p class="lab-desc">Posture estimation pipeline exploring human state and mood classification.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card" data-category="ai" href="https://github.com/normandra/AI" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#b07219"></span>Java</span><span>ML Fundamentals</span></div><h3 class="lab-name">AI</h3><p class="lab-desc">From-scratch Perceptron algorithm implementation trained to detect triangles.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card" data-category="web" href="https://github.com/normandra/TheBook" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#e34c26"></span>HTML</span><span>Coding Da Vinci</span></div><h3 class="lab-name">TheBook</h3><p class="lab-desc">Cultural open-data book prototype built for the Coding Da Vinci Berlin hackathon.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card" data-category="web" href="https://github.com/normandra/scalajs_game_demo" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#c22d40"></span>Scala</span><span>Scala.js</span></div><h3 class="lab-name">scalajs_game_demo</h3><p class="lab-desc">Browser-compiled Pong arcade demo built with Scala.js.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card" data-category="web" href="https://github.com/normandra/message-in-a-bottle" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span class="lab-lang"><span class="lang-dot" style="--lang-color:#22d3ee"></span>Experiment</span><span>Social Toy</span></div><h3 class="lab-name">message-in-a-bottle</h3><p class="lab-desc">Asynchronous random note drop-and-discover experiment: cast a bottle, receive one back.</p></div>
-<span class="chip">View Repo ↗</span>
-</a>
-<a class="glass-card lab-card lab-cta" href="https://github.com/normandra?tab=repositories" target="_blank" rel="noopener noreferrer">
-<div><div class="lab-top"><span>GITHUB.COM/NORMANDRA</span><span>30 PUBLIC REPOS</span></div><h3 class="lab-name">Explore all repositories</h3><p class="lab-desc">Browse every public experiment, game jam prototype, and engineering tool on GitHub.</p></div>
-<span class="btn btn-ghost">Open GitHub Profile ↗</span>
-</a>
-</div>
-<div class="pillars-grid">
-<div class="glass-card pillar-card">
-<h3 class="pillar-title">Production Systems</h3>
-<div class="chip-row"><span class="chip">C++</span><span class="chip">Java</span><span class="chip">Spring Boot</span><span class="chip">Kubernetes</span><span class="chip">AWS</span><span class="chip">Vertex AI Search</span><span class="chip">Payments</span></div>
-</div>
-<div class="glass-card pillar-card">
-<h3 class="pillar-title">Algorithms &amp; Perception</h3>
-<div class="chip-row"><span class="chip">Graph Optimization</span><span class="chip">Computer Vision</span><span class="chip">Android</span><span class="chip">Network Centrality</span><span class="chip">Agent Search</span></div>
-</div>
-<div class="glass-card pillar-card">
-<h3 class="pillar-title">Interactive &amp; Creative Lab</h3>
-<div class="chip-row"><span class="chip">Godot 4 / GDScript</span><span class="chip">JavaScript / TypeScript</span><span class="chip">Web Audio DSP</span><span class="chip">Offline-First PWAs</span><span class="chip">Canvas 3D Math</span></div>
-</div>
-</div>
-</section>
-<!-- 05 · CONNECT & COLOPHON -->
-<section id="connect" class="section-block" aria-labelledby="connect-heading">
-<div class="glass-card connect-card">
-<div>
-<span class="eyebrow">05 / CONNECT</span>
-<h2 id="connect-heading" class="section-title">Let’s build something <span class="serif-italic">worth shipping.</span></h2>
-<p class="section-desc">Always happy to talk distributed search, payments architecture, graph algorithms, Godot game dev, or jazz guitar practice tools.</p>
-</div>
-<div class="connect-actions">
-<button id="copy-email-btn" class="btn btn-primary" type="button">Copy Email <span id="copy-feedback" class="copy-feedback" aria-live="polite"></span></button>
-<a class="btn btn-ghost" href="mailto:mahendra.norman@gmail.com">Email Client</a>
-<a class="btn btn-ghost" href="https://www.linkedin.com/in/norman-mahendra/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-<a class="btn btn-ghost" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-</div>
-</div>
-<footer class="site-footer">
-<div><span>Norman Mahendra · Poland</span><span> · </span><span id="perf-telemetry">0 frameworks · vanilla ES + Canvas 3D</span></div>
-<div class="footer-links">
-<a href="./4d_vis/" target="_blank" rel="noopener noreferrer">4D Graph Visualizer</a>
-<a href="https://github.com/normandra/normandra.github.io" target="_blank" rel="noopener noreferrer">Site Source</a>
-<button id="footer-replay-btn" type="button">Replay Transformation (2014 → 2026)</button>
-</div>
+<footer class="footer">
+<span>Norman Mahendra · Poland</span>
+<button id="dnp-btn" class="dnp-btn" type="button">do not press</button>
 </footer>
 </section>
 </main>
-<div class="progress-rail" aria-hidden="true"><div id="progress-fill" class="progress-fill"></div></div>
+<!-- Minimalist Mochi Shiba Easter Egg -->
+<div id="mochi-peek" class="mochi-peek" aria-hidden="true">
+<span id="mochi-bubble" class="mochi-bubble">woof. stop.</span>
+<svg class="mochi-svg" viewBox="0 0 110 86" fill="none">
+<path d="M26 38 L18 10 L44 26 Z" fill="#e59a4c" stroke="#141413" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M84 38 L92 10 L66 26 Z" fill="#e59a4c" stroke="#141413" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M28 36 L24 18 L39 28 Z" fill="#f7d5b2"/>
+<path d="M82 36 L86 18 L71 28 Z" fill="#f7d5b2"/>
+<path d="M18 86 C18 46 30 24 55 24 C80 24 92 46 92 86 Z" fill="#e59a4c" stroke="#141413" stroke-width="2.5"/>
+<path d="M24 86 C26 60 36 52 55 52 C74 52 84 60 86 86 Z" fill="#faf5ec"/>
+<circle cx="42" cy="46" r="3.5" fill="#141413"/>
+<circle cx="68" cy="46" r="3.5" fill="#141413"/>
+<ellipse cx="55" cy="56" rx="5.5" ry="4" fill="#141413"/>
+<path d="M49 62 Q55 68 61 62" stroke="#141413" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+<circle cx="34" cy="56" r="4" fill="#f4978e" opacity="0.55"/>
+<circle cx="76" cy="56" r="4" fill="#f4978e" opacity="0.55"/>
+</svg>
+</div>
 <script type="module" src="./app.js"></script>
 </body>
 </html>
