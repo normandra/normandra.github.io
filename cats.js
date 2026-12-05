@@ -482,6 +482,7 @@ export function initBackgroundCats(canvas) {
       lookX: 0, lookY: 0, headTilt: 0, earTwitchL: 0, earTwitchR: 0,
       goal: cfg.initialGoal, pose: cfg.initialPose,
       goalElapsed: 0, minDuration: 4, maxDuration: 18, phaseTimer: 0,
+      poseHold: 0, dirHold: 0, arrived: false, batCooldown: 0, petCooldown: 0, startleCooldown: 0,
       pounceT: 0, pounceStartX: cfg.x, pounceStartY: cfg.y, pounceEndX: cfg.x, pounceEndY: cfg.y,
       energy: cfg.initialEnergy, curiosity: cfg.curiosityBase, social: 0.42, trust: 0.88, boredom: 0,
       petCharge: 0, renderAlpha: 0.86, evalTimer: 0.25, mark: '', markTimer: 0,
@@ -541,7 +542,7 @@ export function initBackgroundCats(canvas) {
       if (d < 54 && mouse.speed >= 18 && mouse.speed <= 270) {
         c.petCharge = clamp(c.petCharge + 0.14, 0, 1.3);
         c.boredom = Math.max(0, c.boredom - 0.15);
-      } else if (d < 150 && mouse.speed > 920 && c.goal !== 'nap' && c.goal !== 'flee') {
+      } else if (d < 150 && mouse.speed > 920 && c.goal !== 'nap' && c.goal !== 'flee' && c.goal !== 'startled' && c.startleCooldown <= 0) {
         const toward = (c.x - nx) * mouse.vx + (c.y - ny) * mouse.vy;
         if (toward > 0) startStartle(c, nx, ny);
       }
@@ -590,12 +591,28 @@ export function initBackgroundCats(canvas) {
     return clampWalkable(best.x + (Math.random() - 0.5) * 26, best.y + (Math.random() - 0.5) * 14);
   }
 
+  function setPose(cat, nextPose, minHold = 0.6, force = false) {
+    if (nextPose === cat.pose) return;
+    if (!force && cat.poseHold > 0) return;
+    cat.pose = nextPose;
+    cat.poseHold = minHold;
+  }
+
+  function setDir(cat, nextDir, force = false) {
+    if (nextDir !== cat.dir && (force || cat.dirHold <= 0)) {
+      cat.dir = nextDir;
+      cat.dirHold = 0.42;
+    }
+  }
+
   function startStartle(cat, threatX, threatY) {
     cat.goal = 'startled';
-    cat.pose = 'startled';
+    setPose(cat, 'startled', 0.42, true);
+    cat.arrived = false;
     cat.goalElapsed = 0;
     cat.minDuration = 0.42;
     cat.maxDuration = 0.45;
+    cat.startleCooldown = 2.6;
     cat.trust = Math.max(0.18, cat.trust - 0.28);
     cat.mark = '!';
     cat.markTimer = 0.85;
@@ -604,29 +621,44 @@ export function initBackgroundCats(canvas) {
     cat.targetY = safe.y;
   }
 
-  function setGoal(cat, goal, minDur, maxDur, extra = {}) {
+  function setGoal(cat, goal, minDur, maxDur, extra = {}, force = false) {
+    if (cat.goal === 'pet' && goal !== 'pet') cat.petCooldown = 2.0;
     cat.goal = goal;
     cat.goalElapsed = 0;
     cat.minDuration = minDur;
     cat.maxDuration = maxDur;
     cat.phaseTimer = 0;
+    cat.arrived = false;
     if (extra.x !== undefined) cat.targetX = extra.x;
     if (extra.y !== undefined) cat.targetY = extra.y;
-    if (goal === 'nap' || goal === 'cuddle_nap') cat.pose = cat.goal === 'cuddle_nap' ? 'walk' : 'walk';
-    else if (goal === 'hunt_cursor') cat.pose = 'stalk';
-    else if (goal === 'watch_cursor' || goal === 'groom' || goal === 'pet') cat.pose = goal === 'watch_cursor' ? 'sit' : goal;
-    else if (goal === 'flee' || goal === 'zoomies') cat.pose = goal;
-    else cat.pose = 'walk';
+    if (goal === 'nap' || goal === 'cuddle_nap') {
+      if (dist(cat.x, cat.y, cat.targetX, cat.targetY) <= 22) {
+        cat.arrived = true;
+        setPose(cat, 'nap', 1.2, force);
+      } else {
+        setPose(cat, 'walk', 0.6, force);
+      }
+    } else if (goal === 'hunt_cursor' || goal === 'play_chase') {
+      setPose(cat, 'stalk', 0.75, force);
+    } else if (goal === 'watch_cursor' || goal === 'sit') {
+      setPose(cat, 'sit', 0.6, force);
+    } else if (goal === 'groom' || goal === 'pet' || goal === 'flee' || goal === 'zoomies') {
+      setPose(cat, goal, 0.6, force);
+    } else {
+      setPose(cat, 'walk', 0.6, force);
+    }
   }
 
   function chooseGoal(cat, other) {
     const dMouse = mouse.inside ? dist(cat.x, cat.y - 18, mouse.x, mouse.y) : 9999;
     const dOther = dist(cat.x, cat.y, other.x, other.y);
+    if (cat.poseHold > 0 && cat.goal !== 'flee' && cat.goal !== 'startled') return;
     const isHysteresis = cat.goalElapsed < cat.minDuration;
     if (isHysteresis && cat.goal !== 'flee' && cat.goal !== 'startled') return;
 
     const scores = {
       nap: (1 - cat.energy) * (0.65 + cat.sleepBias * 0.45) - (mouse.inside && dMouse < 130 ? 0.2 : 0),
+      sit: 0.24,
       groom: 0.26 + (cat.boredom * 0.24) + (cat.goal === 'hunt_cursor' ? 0.35 : 0),
       wander_margin: 0.24 + cat.energy * 0.22 + cat.boredom * 0.16,
       watch_cursor: mouse.inside && dMouse < 420 ? 0.35 + cat.curiosity * 0.32 * (1 - cat.boredom * 0.78) + (1 - cat.trust) * 0.25 : 0,
@@ -650,12 +682,15 @@ export function initBackgroundCats(canvas) {
       if (scores[k] > bestVal) { bestVal = scores[k]; bestGoal = k; }
     }
     if (bestGoal === cat.goal && cat.goalElapsed < cat.maxDuration) return;
+    if (bestGoal === 'nap' && cat.goal === 'nap' && cat.pose === 'nap') {
+      cat.goalElapsed = 0;
+      return;
+    }
 
     if (bestGoal === 'nap') {
       const p = perches[Math.floor(Math.random() * (isDesktopLayout() ? 6 : perches.length))];
       const cPos = clampWalkable(p.x, p.y);
       setGoal(cat, 'nap', 6, 16, cPos);
-      if (dist(cat.x, cat.y, cPos.x, cPos.y) < 28) cat.pose = 'nap';
     } else if (bestGoal === 'cuddle_nap') {
       const side = other.x > vw * 0.5 ? -94 : 94;
       const cPos = clampWalkable(other.x + side, other.y + 4);
@@ -667,9 +702,10 @@ export function initBackgroundCats(canvas) {
       setGoal(cat, 'inspect_cursor', 2.4, 5.2, ring);
     } else if (bestGoal === 'hunt_cursor' || bestGoal === 'play_chase') {
       setGoal(cat, bestGoal, 2.2, 4.4);
-      cat.pose = 'stalk';
     } else if (bestGoal === 'watch_cursor') {
       setGoal(cat, 'watch_cursor', 1.8, 4.2);
+    } else if (bestGoal === 'sit') {
+      setGoal(cat, 'sit', 2.2, 4.5);
     } else if (bestGoal === 'chase_yarn') {
       setGoal(cat, 'chase_yarn', 1.4, 4.5);
     } else if (bestGoal === 'social_sniff') {
@@ -690,6 +726,11 @@ export function initBackgroundCats(canvas) {
     cat.scale = lerp(cat.scale, isDesktopLayout() ? 1.0 : 0.8, dt * 4);
     cat.goalElapsed += dt;
     cat.phaseTimer += dt;
+    if (cat.poseHold > 0) cat.poseHold -= dt;
+    if (cat.dirHold > 0) cat.dirHold -= dt;
+    if (cat.batCooldown > 0) cat.batCooldown -= dt;
+    if (cat.petCooldown > 0) cat.petCooldown -= dt;
+    if (cat.startleCooldown > 0) cat.startleCooldown -= dt;
     cat.blinkCooldown -= dt;
     if (cat.blink > 0) cat.blink -= dt;
     else if (cat.blinkCooldown <= 0) { cat.blink = 0.14; cat.blinkCooldown = 2.6 + ((Math.sin(t + cat.seed) + 1) * 1.4); }
@@ -709,12 +750,16 @@ export function initBackgroundCats(canvas) {
       cat.boredom = Math.max(0, cat.boredom - dt * 0.08);
     }
 
-    // Immediate petting & startled transitions.
+    // Immediate petting & startled transitions with hysteresis and cooldowns.
     if (cat.goal === 'startled') {
       if (cat.goalElapsed >= cat.minDuration) setGoal(cat, 'flee', 1.4, 2.8);
-    } else if (cat.petCharge > 0.48 && cat.goal !== 'flee') {
-      if (cat.goal !== 'pet') setGoal(cat, 'pet', 1.5, 2.8);
-      cat.pose = 'pet';
+    } else if (cat.goal === 'pet') {
+      if (cat.goalElapsed >= 1.8 && cat.petCharge <= 0.22) {
+        cat.petCooldown = 2.0;
+        chooseGoal(cat, other);
+      }
+    } else if (cat.petCharge > 0.62 && cat.petCooldown <= 0 && cat.goal !== 'flee') {
+      setGoal(cat, 'pet', 1.8, 3.0);
     } else {
       cat.evalTimer -= dt;
       if (cat.evalTimer <= 0 || cat.goalElapsed >= cat.maxDuration) {
@@ -723,7 +768,8 @@ export function initBackgroundCats(canvas) {
       }
     }
 
-    // Gaze & ear tracking.
+    // Gaze & ear tracking (single-owner facing: never override dir while walking/fleeing/zooming).
+    const isMovingPose = cat.pose === 'walk' || cat.pose === 'flee' || cat.pose === 'zoomies';
     if (cat.pose === 'nap') {
       cat.lookX = cat.lookY = cat.headTilt = 0;
     } else if (scrollGlance > 0) {
@@ -736,12 +782,12 @@ export function initBackgroundCats(canvas) {
       cat.lookX = lerp(cat.lookX, dxM / lenM, dt * 8);
       cat.lookY = lerp(cat.lookY, dyM / lenM, dt * 8);
       cat.headTilt = lerp(cat.headTilt, clamp((dyM / lenM) * 0.2, -0.18, 0.18), dt * 6);
-      if (Math.abs(dxM) > 12 && cat.pose !== 'pounce') cat.dir = dxM >= 0 ? 1 : -1;
+      if (!isMovingPose && cat.pose !== 'pounce' && Math.abs(dxM) > 28) setDir(cat, dxM >= 0 ? 1 : -1);
     } else if (cat.goal === 'chase_yarn') {
       const dxY = yarn.x - cat.x, dyY = yarn.y - cat.y, lenY = Math.hypot(dxY, dyY) || 1;
       cat.lookX = lerp(cat.lookX, dxY / lenY, dt * 7);
       cat.lookY = lerp(cat.lookY, dyY / lenY, dt * 7);
-      if (Math.abs(dxY) > 10) cat.dir = dxY >= 0 ? 1 : -1;
+      if (!isMovingPose && Math.abs(dxY) > 28) setDir(cat, dxY >= 0 ? 1 : -1);
     } else {
       cat.lookX = lerp(cat.lookX, cat.dir * 0.25, dt * 3);
       cat.lookY = lerp(cat.lookY, 0.05, dt * 3);
@@ -760,12 +806,15 @@ export function initBackgroundCats(canvas) {
         const ang = Math.atan2(cat.y - tyTarget, cat.x - txTarget);
         const pounceReadyPt = clampWalkable(txTarget + Math.cos(ang) * 125, tyTarget + Math.sin(ang) * 125);
         const dx = pounceReadyPt.x - cat.x, dy = pounceReadyPt.y - cat.y, d = Math.hypot(dx, dy);
-        if (d > 14 && cat.phaseTimer < 1.8) {
-          const sp = cat.speed * 0.56;
-          cat.x += (dx / d) * sp * dt; cat.y += (dy / d) * sp * dt;
-          cat.walkPhase += dt * 4.5;
+        if (cat.phaseTimer < 0.75 || (d > 14 && cat.phaseTimer < 1.8)) {
+          if (d > 14) {
+            const sp = cat.speed * 0.56;
+            cat.x += (dx / d) * sp * dt; cat.y += (dy / d) * sp * dt;
+            cat.walkPhase += dt * 4.5;
+          }
         } else {
-          cat.pose = 'wiggle'; cat.phaseTimer = 0;
+          setPose(cat, 'wiggle', 0.58, true);
+          cat.phaseTimer = 0;
         }
       } else if (cat.pose === 'wiggle') {
         if (cat.phaseTimer >= 0.58) {
@@ -774,8 +823,9 @@ export function initBackgroundCats(canvas) {
           const land = clampWalkable(cat.x + Math.cos(ang) * distLand, cat.y + Math.sin(ang) * distLand);
           cat.pounceStartX = cat.x; cat.pounceStartY = cat.y;
           cat.pounceEndX = land.x; cat.pounceEndY = land.y;
-          cat.pounceT = 0; cat.pose = 'pounce'; cat.phaseTimer = 0;
-          cat.dir = land.x >= cat.x ? 1 : -1;
+          cat.pounceT = 0; cat.phaseTimer = 0;
+          setPose(cat, 'pounce', 0.42, true);
+          setDir(cat, land.x >= cat.x ? 1 : -1, true);
         }
       } else if (cat.pose === 'pounce') {
         cat.pounceT = Math.min(1, cat.pounceT + dt / 0.42);
@@ -793,71 +843,89 @@ export function initBackgroundCats(canvas) {
       }
     } else if (cat.goal === 'chase_yarn') {
       const dx = yarn.x - cat.x, dy = yarn.y - cat.y, d = Math.hypot(dx, dy);
-      if (d > 38) {
-        cat.pose = 'walk';
+      if (!cat.arrived && d <= 36) {
+        cat.arrived = true;
+        setPose(cat, 'inspect', 0.55);
+      } else if (cat.arrived && d >= 72) {
+        cat.arrived = false;
+        setPose(cat, 'walk', 0.55);
+      }
+      if (!cat.arrived) {
+        setPose(cat, 'walk', 0.55);
         const sp = cat.speed * 1.15;
         cat.x = clamp(cat.x + (dx / d) * sp * dt, 52, vw - 52);
         cat.y = clamp(cat.y + (dy / d) * sp * dt, isDesktopLayout() ? 140 : vh - 86, vh - 24);
+        if (Math.abs(dx) > 18) setDir(cat, dx >= 0 ? 1 : -1);
         cat.walkPhase += dt * (sp * 0.1);
       } else {
-        cat.pose = 'inspect';
-        if (Math.hypot(yarn.vx, yarn.vy) < 40 && yarn.activeTimer > 0.5) {
+        setPose(cat, 'inspect', 0.55);
+        if (cat.batCooldown <= 0 && Math.hypot(yarn.vx, yarn.vy) < 40 && yarn.activeTimer > 0.4) {
           yarn.vx = cat.dir * 160; yarn.vy = (Math.random() - 0.5) * 90;
+          cat.batCooldown = 1.0;
         }
       }
     } else if (cat.goal === 'inspect_cursor') {
       const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
-      if (d > 16 && cat.pose === 'walk') {
+      if (!cat.arrived && d <= 18) cat.arrived = true;
+      if (!cat.arrived) {
+        setPose(cat, 'walk', 0.55);
         const sp = cat.speed * 0.85 * smoothstep(d / 28);
         cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
         cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
-        if (Math.abs(cat.targetX - cat.x) > 4) cat.dir = cat.targetX >= cat.x ? 1 : -1;
+        if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
         cat.walkPhase += dt * (sp * 0.1);
+      } else if (cat.pose === 'reach') {
+        if (mouse.y > cat.y - 22 || dMouse > 138) setPose(cat, 'inspect', 0.7);
+      } else if (mouse.y < cat.y - 46 && dMouse < 105) {
+        setPose(cat, 'reach', 0.7);
       } else {
-        cat.pose = (mouse.y < cat.y - 36 && dMouse < 115) ? 'reach' : 'inspect';
+        setPose(cat, 'inspect', 0.7);
       }
     } else if (cat.goal === 'social_sniff') {
       const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
-      if (d > 14 && cat.pose === 'walk') {
+      if (!cat.arrived && d <= 16) cat.arrived = true;
+      if (!cat.arrived) {
+        setPose(cat, 'walk', 0.55);
         const sp = cat.speed * 0.82;
         cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
         cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
-        cat.dir = other.x >= cat.x ? 1 : -1;
+        if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
         cat.walkPhase += dt * (sp * 0.1);
       } else {
-        cat.pose = 'inspect';
-        cat.dir = other.x >= cat.x ? 1 : -1;
+        setPose(cat, 'inspect', 0.6);
+        if (Math.abs(other.x - cat.x) > 24) setDir(cat, other.x >= cat.x ? 1 : -1);
         cat.lookX = cat.dir * 0.6;
         cat.social = Math.max(0.1, cat.social - dt * 0.25);
       }
     } else if (cat.goal === 'nap' || cat.goal === 'cuddle_nap') {
       const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
-      if (d > 12 && cat.pose !== 'nap') {
-        cat.pose = 'walk';
+      if (!cat.arrived && d <= 16) cat.arrived = true;
+      if (!cat.arrived) {
+        setPose(cat, 'walk', 0.6);
         const sp = cat.speed * 0.78 * smoothstep(d / 26);
         cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
         cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
-        cat.dir = cat.targetX >= cat.x ? 1 : -1;
+        if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
         cat.walkPhase += dt * (sp * 0.1);
       } else {
-        cat.pose = 'nap';
+        setPose(cat, 'nap', 1.2);
       }
     } else if (cat.pose === 'walk' || cat.pose === 'flee' || cat.pose === 'zoomies') {
       const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
-      if (d > 12) {
+      if (!cat.arrived && d <= 16) cat.arrived = true;
+      if (!cat.arrived) {
         const mult = cat.pose === 'flee' ? 1.65 : cat.pose === 'zoomies' ? 1.8 : 0.88;
         const sp = cat.speed * mult * smoothstep(d / 24);
         cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
         cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
-        if (Math.abs(cat.targetX - cat.x) > 5) cat.dir = cat.targetX >= cat.x ? 1 : -1;
+        if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
         cat.walkPhase += dt * (sp * 0.1);
       } else {
         if (cat.goal === 'flee') {
-          cat.dir = mouse.x >= cat.x ? 1 : -1;
+          if (Math.abs(mouse.x - cat.x) > 24) setDir(cat, mouse.x >= cat.x ? 1 : -1);
           setGoal(cat, 'watch_cursor', 2.0, 3.5);
         } else {
-          setGoal(cat, 'sit', 2.0, 4.0);
-          cat.pose = 'sit';
+          setGoal(cat, 'sit', 2.2, 4.5);
         }
       }
     }
@@ -900,9 +968,11 @@ export function initBackgroundCats(canvas) {
     updateCat(miso, biscuit, dt, t);
     updateCat(biscuit, miso, dt, t);
 
-    // Prevent cat-to-cat clipping cleanly.
+    // Prevent cat-to-cat clipping only when both cats are actively walking.
     const dx = biscuit.x - miso.x, dy = biscuit.y - miso.y, d = Math.hypot(dx, dy);
-    if (d > 0.1 && d < 72 && miso.pose !== 'nap' && biscuit.pose !== 'nap') {
+    const mMoving = (miso.pose === 'walk' || miso.pose === 'flee' || miso.pose === 'zoomies') && !miso.arrived;
+    const bMoving = (biscuit.pose === 'walk' || biscuit.pose === 'flee' || biscuit.pose === 'zoomies') && !biscuit.arrived;
+    if (d > 0.1 && d < 72 && mMoving && bMoving) {
       const push = (72 - d) * 0.5;
       biscuit.x = clamp(biscuit.x + (dx / d) * push, 52, vw - 52);
       miso.x = clamp(miso.x - (dx / d) * push, 52, vw - 52);
