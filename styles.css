@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .career-desc{margin:4px 0 0;color:var(--ink-2);font-size:0.95rem;transition:opacity 0.16s ease;}
 .career-desc.is-fading{opacity:0.25;}
 .room-hint{font-family:var(--mono);font-size:0.74rem;color:var(--ink-3);}
-.room-frame{position:relative;width:100%;aspect-ratio:16 / 9;min-height:180px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+.room-frame{position:relative;width:100%;aspect-ratio:16 / 10;min-height:210px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
 .room-canvas{display:block;width:100%;height:100%;touch-action:manipulation;}
 .contact-title{margin:0;font-size:1.55rem;letter-spacing:-0.02em;font-weight:700;}
 .contact-copy{margin:10px 0 0;color:var(--ink-2);max-width:52ch;font-size:0.96rem;}
