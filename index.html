@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Norman Mahendra</title>
-<meta name="description" content="Norman Mahendra — Software engineer at Google. Career notes, live browser apps, and side projects." />
+<meta name="description" content="Norman Mahendra — Software engineer at Google. Career notes and a small room with two cats." />
 <meta name="author" content="Norman Mahendra" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,12 +18,11 @@ if (localStorage.getItem('nm_theme') === 'dark') document.documentElement.datase
 </head>
 <body>
 <div id="scroll-line" class="scroll-line" aria-hidden="true"></div>
-<canvas id="cat-bg" class="cat-bg" aria-hidden="true"></canvas>
 <header class="top-nav">
 <a class="brand" href="#top">normandra</a>
 <nav class="nav-links" aria-label="Main">
 <a href="#career">career</a>
-<a href="#projects">projects</a>
+<a href="#room">room</a>
 <a href="#contact">say hi</a>
 <button id="theme-btn" class="theme-btn" type="button" aria-label="Toggle color theme" aria-pressed="false">☾</button>
 </nav>
@@ -34,7 +33,7 @@ if (localStorage.getItem('nm_theme') === 'dark') document.documentElement.datase
 <h1>Norman Mahendra</h1>
 <p class="hero-role">Software engineer at Google.</p>
 <p class="hero-copy">
-For over a decade this URL was a Bootstrap template apologizing for being unfinished. Now it’s a quiet page about my career, guitar tools, powerlifting trackers, and a Shiba Inu fighting hordes in 3D.
+For over a decade this URL was a Bootstrap template apologizing for being unfinished. Now it’s a quiet page about my career — and a small room with two cats.
 </p>
 <div class="link-row">
 <a class="ul-link" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -76,112 +75,14 @@ For over a decade this URL was a Bootstrap template apologizing for being unfini
 </article>
 </div>
 </section>
-<section id="projects" class="section reveal" aria-labelledby="projects-heading">
+<section id="room" class="section reveal" aria-labelledby="room-heading">
 <div class="section-head">
-<h2 id="projects-heading" class="section-label">Live on GitHub Pages</h2>
+<h2 id="room-heading" class="section-label">Room</h2>
+<span class="room-hint">hover to say hi · click to roll the yarn</span>
 </div>
-<div class="live-grid">
-<article class="card card--wide">
-<div>
-<div class="card-top">
-<h3 class="card-title">Paw &amp; Prism</h3>
-<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
+<div class="room-frame">
+<canvas id="cat-room" class="room-canvas" role="img" aria-label="Minimalist line-art simulation of two cats living in a room and reacting to your cursor"></canvas>
 </div>
-<p class="card-desc">Mochi the Shiba fights arena hordes, forges cards on an anvil, and visits 3-minute caravan shops. Playable 3D Godot roguelite right in your browser.</p>
-</div>
-<div class="card-actions">
-<a class="card-link" href="https://normandra.github.io/paw-and-prism/" target="_blank" rel="noopener noreferrer">Play ↗</a>
-<a class="card-link card-link--muted" href="https://github.com/normandra/paw-and-prism" target="_blank" rel="noopener noreferrer">Code</a>
-</div>
-</article>
-<article class="card">
-<div>
-<div class="card-top">
-<h3 class="card-title">FretLab</h3>
-<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
-</div>
-<p class="card-desc">Guitar fretboard &amp; jazz improv practice bench with Web Audio synth and live mic pitch detection, so you can stop guessing where F# is on the G string.</p>
-</div>
-<div class="card-actions">
-<a class="card-link" href="https://normandra.github.io/music-improv/" target="_blank" rel="noopener noreferrer">Open ↗</a>
-<a class="card-link card-link--muted" href="https://github.com/normandra/music-improv" target="_blank" rel="noopener noreferrer">Code</a>
-<button id="pluck-btn" class="pluck-btn" type="button" title="Play a Cmaj9 chord">♪ pluck</button>
-</div>
-</article>
-<article class="card">
-<div>
-<div class="card-top">
-<h3 class="card-title">PairLift</h3>
-<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
-</div>
-<p class="card-desc">Offline powerlifting block tracker with target curves and 1RM math, because editing spreadsheets on a phone between sets is painful.</p>
-</div>
-<div class="card-actions">
-<a class="card-link" href="https://normandra.github.io/PowerLift/" target="_blank" rel="noopener noreferrer">Open ↗</a>
-<a class="card-link card-link--muted" href="https://github.com/normandra/PowerLift" target="_blank" rel="noopener noreferrer">Code</a>
-</div>
-</article>
-<article class="card">
-<div>
-<div class="card-top">
-<h3 class="card-title">4D Graph Visualizer</h3>
-<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
-</div>
-<p class="card-desc">Conflict-graph topology explorer with centrality metrics and 3D layout. Somehow survived untouched since 2019.</p>
-</div>
-<div class="card-actions">
-<a class="card-link" href="./4d_vis/" target="_blank" rel="noopener noreferrer">Open ↗</a>
-<a class="card-link card-link--muted" href="https://github.com/normandra/normandra.github.io/tree/master/4d_vis" target="_blank" rel="noopener noreferrer">Code</a>
-</div>
-</article>
-<article class="card">
-<div>
-<div class="card-top">
-<h3 class="card-title">Pman</h3>
-<span class="live-tag"><span class="live-dot" aria-hidden="true"></span>live</span>
-</div>
-<p class="card-desc">A Pac-Man clone in vanilla JS. Every developer has to build one eventually.</p>
-</div>
-<div class="card-actions">
-<a class="card-link" href="https://normandra.github.io/pman/" target="_blank" rel="noopener noreferrer">Play ↗</a>
-<a class="card-link card-link--muted" href="https://github.com/normandra/pman" target="_blank" rel="noopener noreferrer">Code</a>
-</div>
-</article>
-</div>
-<h3 class="section-label sub-label">More on GitHub</h3>
-<div class="archive-list">
-<a class="archive-row" href="https://github.com/normandra/fire-water-grass" target="_blank" rel="noopener noreferrer">
-<span class="archive-name">fire-water-grass</span>
-<span class="archive-desc">3D elemental simulation in Godot</span>
-<span class="archive-arrow" aria-hidden="true">↗</span>
-</a>
-<a class="archive-row" href="https://github.com/normandra/cellularAutomata" target="_blank" rel="noopener noreferrer">
-<span class="archive-name">cellularAutomata</span>
-<span class="archive-desc">Pixel trees that drink rain, bloom, and drop seeds</span>
-<span class="archive-arrow" aria-hidden="true">↗</span>
-</a>
-<a class="archive-row" href="https://github.com/normandra/plinko-roguelike" target="_blank" rel="noopener noreferrer">
-<span class="archive-name">plinko-roguelike</span>
-<span class="archive-desc">Plinko, except it’s a roguelike</span>
-<span class="archive-arrow" aria-hidden="true">↗</span>
-</a>
-<a class="archive-row" href="https://github.com/normandra/neuro_usability" target="_blank" rel="noopener noreferrer">
-<span class="archive-name">neuro_usability</span>
-<span class="archive-desc">Posture estimation experiment</span>
-<span class="archive-arrow" aria-hidden="true">↗</span>
-</a>
-<a class="archive-row" href="https://github.com/normandra/AI" target="_blank" rel="noopener noreferrer">
-<span class="archive-name">AI</span>
-<span class="archive-desc">A 2016 perceptron looking for triangles</span>
-<span class="archive-arrow" aria-hidden="true">↗</span>
-</a>
-<a class="archive-row" href="https://github.com/normandra/TheBook" target="_blank" rel="noopener noreferrer">
-<span class="archive-name">TheBook</span>
-<span class="archive-desc">Coding Da Vinci Berlin hackathon project</span>
-<span class="archive-arrow" aria-hidden="true">↗</span>
-</a>
-</div>
-<a class="archive-more" href="https://github.com/normandra?tab=repositories" target="_blank" rel="noopener noreferrer">All 30 repositories on GitHub ↗</a>
 </section>
 <section id="contact" class="section reveal" aria-labelledby="contact-heading">
 <h2 id="contact-heading" class="contact-title">Say hi</h2>
