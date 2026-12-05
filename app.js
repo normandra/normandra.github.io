@@ -1,4 +1,4 @@
-import { initCatRoom } from './catroom.js';
+import { initBackgroundCats } from './cats.js';
 
 const STATUS_NOTES = [
   'finally updated after ~12 years',
@@ -45,7 +45,7 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 document.addEventListener('DOMContentLoaded', () => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  initCatRoom($('#cat-room'));
+  initBackgroundCats($('#cat-stage'));
 
   const themeBtn = $('#theme-btn');
   const syncThemeBtn = () => {

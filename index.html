@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Norman Mahendra</title>
-<meta name="description" content="Norman Mahendra — Software engineer at Google. Career notes and a small room with two cats." />
+<meta name="description" content="Norman Mahendra — Software engineer at Google. Career notes and two ink cats wandering the margins." />
 <meta name="author" content="Norman Mahendra" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,11 +18,11 @@ if (localStorage.getItem('nm_theme') === 'dark') document.documentElement.datase
 </head>
 <body>
 <div id="scroll-line" class="scroll-line" aria-hidden="true"></div>
+<canvas id="cat-stage" class="cat-stage" aria-hidden="true"></canvas>
 <header class="top-nav">
 <a class="brand" href="#top">normandra</a>
 <nav class="nav-links" aria-label="Main">
 <a href="#career">career</a>
-<a href="#room">room</a>
 <a href="#contact">say hi</a>
 <button id="theme-btn" class="theme-btn" type="button" aria-label="Toggle color theme" aria-pressed="false">☾</button>
 </nav>
@@ -33,7 +33,7 @@ if (localStorage.getItem('nm_theme') === 'dark') document.documentElement.datase
 <h1>Norman Mahendra</h1>
 <p class="hero-role">Software engineer at Google.</p>
 <p class="hero-copy">
-For over a decade this URL was a Bootstrap template apologizing for being unfinished. Now it’s a quiet page about my career — and a small room with two cats.
+For over a decade this URL was a Bootstrap template apologizing for being unfinished. Now it’s a quiet page about my career — and two ink cats wandering the margins.
 </p>
 <div class="link-row">
 <a class="ul-link" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -73,15 +73,6 @@ For over a decade this URL was a Bootstrap template apologizing for being unfini
 <div class="career-top"><span class="career-org">Technische Universität Berlin</span><span class="career-dates">2016 — 2020</span></div>
 <p class="career-desc" data-role="tuberlin">B.Sc. Computer Science</p>
 </article>
-</div>
-</section>
-<section id="room" class="section reveal" aria-labelledby="room-heading">
-<div class="section-head">
-<h2 id="room-heading" class="section-label">Room</h2>
-<span class="room-hint">hover to say hi · click to roll the yarn</span>
-</div>
-<div class="room-frame">
-<canvas id="cat-room" class="room-canvas" role="img" aria-label="Minimalist line-art simulation of two cats living in a room and reacting to your cursor"></canvas>
 </div>
 </section>
 <section id="contact" class="section reveal" aria-labelledby="contact-heading">
