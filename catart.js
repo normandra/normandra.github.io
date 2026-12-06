@@ -417,13 +417,13 @@ export function createCatRenderer() {
 
       // Stubby rounded stepping legs (far pair first, then body, then near pair)
       const drawStubLeg = (lx, phase, lSeed) => {
-        const sx = Math.sin(phase) * (isStalk ? 4 : isFast ? 14 : 9);
+        const sx = f * Math.sin(phase) * (isStalk ? 4 : isFast ? 14 : 9);
         const lift = isStalk ? 0 : Math.max(0, Math.cos(phase)) * (isFast ? 9 : 6);
         const fx = lx + sx, fy = FOOT_Y - 2 - lift;
         brushPath(ctx, [
-          ['M', lx - 4.5, by - 6],
-          ['Q', fx - 5, fy + 2, fx, fy],
-          ['Q', fx + 5, fy + 2, lx + 4.5, by - 6],
+          ['M', lx - f * 4.5, by - 6],
+          ['Q', fx - f * 5, fy + 2, fx + f * 1.5, fy],
+          ['Q', fx + f * 5.5, fy + 2, lx + f * 4.5, by - 6],
         ], { seed: lSeed, amp: 0.45, width: 2.5, color: pal.ink, fill: wash, closed: true, boil });
       };
 
@@ -433,7 +433,7 @@ export function createCatRenderer() {
       // Compact pill/loaf walking body with squash-and-stretch
       ctx.save();
       ctx.translate(CX, by - 14);
-      ctx.scale(sqX, sqY);
+      ctx.scale(f * sqX, sqY);
       const bodySegs = [
         ['M', -28, 2],
         ['C', -32, -16, -12, -24, 12, -20],
@@ -474,8 +474,8 @@ export function createCatRenderer() {
       brushPath(ctx, [['M', f * 16, -2], ['Q', f * 36, -6, f * 38, 2], ['Q', f * 30, 8, f * 14, 6]], { seed: seed + 163, amp: 0.4, width: 2.5, color: pal.ink, fill: wash, closed: true, boil });
       brushPath(ctx, [['M', -f * 18, 2], ['Q', -f * 36, 6, -f * 36, 12], ['Q', -f * 26, 15, -f * 14, 8]], { seed: seed + 165, amp: 0.4, width: 2.5, color: pal.ink, fill: wash, closed: true, boil });
       brushPath(ctx, [
-        ['M', -24, -8], ['C', -14, -18, 16, -18, 24, -6],
-        ['C', 28, 4, 16, 10, -16, 10], ['C', -26, 8, -28, -2, -24, -8],
+        ['M', -f * 24, -8], ['C', -f * 14, -18, f * 16, -18, f * 24, -6],
+        ['C', f * 28, 4, f * 16, 10, -f * 16, 10], ['C', -f * 26, 8, -f * 28, -2, -f * 24, -8],
       ], { seed: seed + 167, amp: 0.75, width: 2.85, color: pal.ink, fill: wash, closed: true, boil });
       drawFerkHead(ctx, f * 24, -14, {
         dir: f, turn: f * 0.55, wide: true, tabby: cat.tabby, collarDot: cat.collarDot,
