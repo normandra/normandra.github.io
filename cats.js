@@ -1,21 +1,29 @@
-// Full-viewport 3D-to-2D Disney line-art simulation of Biscuit & Miso with cozy margin props & click-noise AI.
-import { createCatRenderer } from './cat3d.js';
+// Full-viewport @ferk248 Callipeg-inspired 2D animation simulation of Biscuit & Miso with storyboard margin props & click-noise AI.
+import { createCatRenderer } from './catart.js';
 
 const PALETTES = {
   light: {
     bg: '#faf9f5',
-    ink: '#2b2926',
-    soft: 'rgba(43,41,38,0.34)',
-    prop: 'rgba(43,41,38,0.32)',
-    propFaint: 'rgba(43,41,38,0.15)',
+    ink: '#1c1b1a',
+    sketch: 'rgba(32,32,32,0.22)',
+    washBiscuit: '#c2c3c0',
+    washMiso: '#d6d1c8',
+    eyeYellow: '#e7df8a',
+    soft: 'rgba(28,27,26,0.34)',
+    prop: 'rgba(98,144,170,0.46)',
+    propFaint: 'rgba(98,144,170,0.22)',
     glint: '#faf9f5',
   },
   dark: {
     bg: '#111110',
-    ink: '#e0ddd4',
-    soft: 'rgba(224,221,212,0.34)',
-    prop: 'rgba(224,221,212,0.30)',
-    propFaint: 'rgba(224,221,212,0.14)',
+    ink: '#eceae2',
+    sketch: 'rgba(236,234,226,0.20)',
+    washBiscuit: '#464744',
+    washMiso: '#56534c',
+    eyeYellow: '#d6cc6e',
+    soft: 'rgba(236,234,226,0.34)',
+    prop: 'rgba(130,174,198,0.36)',
+    propFaint: 'rgba(130,174,198,0.18)',
     glint: '#111110',
   },
 };
@@ -229,7 +237,7 @@ export function initBackgroundCats(canvas) {
       lookX: 0, lookY: 0, headTilt: 0, earTwitchL: 0, earTwitchR: 0,
       goal: cfg.initialGoal, pose: cfg.initialPose,
       goalElapsed: 0, minDuration: 4, maxDuration: 18, phaseTimer: 0,
-      animAccum: 0, animFrame: cfg.seed % 14,
+      animAccum: 0, animFrame: cfg.seed % 10,
       poseHold: 0, dirHold: 0, arrived: cfg.initialArrived || false,
       petCooldown: 0, startleCooldown: 0, treeCooldown: 0,
       onTree: cfg.initialTree || 0, targetTree: 0, pendingGoal: null,
@@ -590,9 +598,9 @@ export function initBackgroundCats(canvas) {
     cat.goalElapsed += dt;
     cat.phaseTimer += dt;
     cat.animAccum += dt;
-    if (cat.animAccum >= 1 / 14) {
-      cat.animFrame += Math.floor(cat.animAccum * 14);
-      cat.animAccum %= (1 / 14);
+    if (cat.animAccum >= 1 / 10) {
+      cat.animFrame += Math.floor(cat.animAccum * 10);
+      cat.animAccum %= (1 / 10);
     }
     if (cat.poseHold > 0) cat.poseHold -= dt;
     if (cat.dirHold > 0) cat.dirHold -= dt;
@@ -906,14 +914,18 @@ export function initBackgroundCats(canvas) {
       return behind ? (isDesktopLayout() ? 0.34 : 0.44) : 0.82;
     };
 
-    // 1. Cozy round bed cushion.
+    // 1. Cozy round bed cushion in loose storyboard blue-pencil lines + faint stipple dots.
     ctx.save();
     ctx.globalAlpha = propAlpha(props.bed.x, props.bed.y);
-    inkBlob(ctx, props.bed.x, props.bed.y, 44 * s, 15 * s, { seed: 21, amp: 0.55, width: 1.45, color: pal.prop, fill: pal.bg });
-    inkBlob(ctx, props.bed.x, props.bed.y - 1.5 * s, 31 * s, 8.5 * s, { seed: 22, amp: 0.4, width: 1.05, color: pal.propFaint });
-    inkStroke(ctx, [['M', props.bed.x - 16 * s, props.bed.y - 1 * s], ['Q', props.bed.x, props.bed.y + 3 * s, props.bed.x + 16 * s, props.bed.y - 1 * s]], {
-      seed: 23, amp: 0.3, width: 0.95, color: pal.propFaint,
-    });
+    inkBlob(ctx, props.bed.x, props.bed.y, 44 * s, 15 * s, { seed: 21, amp: 0.72, width: 1.5, color: pal.prop, fill: pal.bg });
+    inkBlob(ctx, props.bed.x, props.bed.y - 1.5 * s, 31 * s, 8.5 * s, { seed: 22, amp: 0.55, width: 1.1, color: pal.propFaint });
+    inkStroke(ctx, [['M', props.bed.x - 52 * s, props.bed.y + 13 * s], ['L', props.bed.x + 56 * s, props.bed.y + 13 * s]], { seed: 24, amp: 0.5, width: 1.0, color: pal.propFaint });
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = pal.propFaint;
+      ctx.beginPath();
+      ctx.arc(props.bed.x + (i - 3.5) * 11 * s, props.bed.y + (16 + (i % 2) * 3) * s, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
 
     // 2. Food & water bowls.
@@ -970,11 +982,18 @@ export function initBackgroundCats(canvas) {
         seed: 59, amp: 0.35, width: 1.35, color: pal.prop,
       });
       inkBlob(ctx, tr.topX, tr.topY, 33 * s, 8 * s, { seed: 56, amp: 0.4, width: 1.4, color: pal.prop, fill: pal.bg });
-      // Cute dangling soft pom-pom under top shelf
+      // Cute dangling soft pom-pom under top shelf + storyboard floor guide ticks.
       const sw = (Math.sin(t * 2.2) * 2.5 + Math.sin(t * 7.5) * 8 * (miso.pomSwing + biscuit.pomSwing)) * s;
       const ax = tr.topX - 18 * s, ay = tr.topY + 7 * s;
-      inkStroke(ctx, [['M', ax, ay], ['Q', ax + sw * 0.5, ay + 12 * s, ax + sw, ay + 24 * s]], { seed: 57, amp: 0.2, width: 1.0, color: pal.propFaint });
-      inkBlob(ctx, ax + sw, ay + 27 * s, 4.5 * s, 4.5 * s, { seed: 58, amp: 0.3, width: 1.25, color: pal.prop, fill: pal.bg });
+      inkStroke(ctx, [['M', ax, ay], ['Q', ax + sw * 0.5, ay + 12 * s, ax + sw, ay + 24 * s]], { seed: 57, amp: 0.25, width: 1.05, color: pal.propFaint });
+      inkBlob(ctx, ax + sw, ay + 27 * s, 4.5 * s, 4.5 * s, { seed: 58, amp: 0.35, width: 1.3, color: pal.prop, fill: pal.bg });
+    }
+    inkStroke(ctx, [['M', tr.x - 58 * s, tr.baseY + 8 * s], ['L', tr.x + 58 * s, tr.baseY + 8 * s]], { seed: 59, amp: 0.5, width: 1.0, color: pal.propFaint });
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = pal.propFaint;
+      ctx.beginPath();
+      ctx.arc(tr.x + (i - 3.5) * 12 * s, tr.baseY + (11 + (i % 2) * 3) * s, 1.1, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -1022,7 +1041,7 @@ export function initBackgroundCats(canvas) {
       const c = item.cat;
       ctx.save();
       ctx.globalAlpha = c.renderAlpha;
-      catRenderer.drawCat(ctx, c, pal, c.animFrame / 14, theme);
+      catRenderer.drawCat(ctx, c, pal, c.animFrame / 10, theme);
 
       if (c.markTimer > 0 && c.mark) {
         ctx.globalAlpha = c.renderAlpha * clamp(c.markTimer * 1.4, 0, 1);
