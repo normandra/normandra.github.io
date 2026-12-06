@@ -56,10 +56,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
   syncThemeBtn();
-  themeBtn?.addEventListener('click', () => {
+  themeBtn?.addEventListener('click', (e) => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    localStorage.setItem('nm_theme', next);
+    if (e.isTrusted) localStorage.setItem('nm_theme', next);
     syncThemeBtn();
   });
 

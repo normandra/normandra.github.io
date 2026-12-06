@@ -42,7 +42,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .career-dates{font-family:var(--mono);font-size:0.76rem;color:var(--ink-3);}
 .career-desc{margin:4px 0 0;color:var(--ink-2);font-size:0.95rem;transition:opacity 0.16s ease;}
 .career-desc.is-fading{opacity:0.25;}
-.cat-stage{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+.cat-stage{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;}
 .contact-title{margin:0;font-size:1.55rem;letter-spacing:-0.02em;font-weight:700;}
 .contact-copy{margin:10px 0 0;color:var(--ink-2);max-width:52ch;font-size:0.96rem;}
 .footer{margin-top:76px;padding-top:22px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:0.75rem;color:var(--ink-3);}
@@ -58,6 +58,19 @@ body.zero-g .hero h1,body.zero-g .career-item{animation:driftA 5.2s ease-in-out 
 @keyframes driftA{from{transform:translateY(0) rotate(-0.8deg);}
 to{transform:translateY(-7px) rotate(1.1deg);}
 }
+.cat-word{transition:color 0.25s ease,border-color 0.25s ease;}
+.cat-word.is-stolen{color:transparent;border-bottom:1.5px dashed var(--line-strong);border-radius:2px;cursor:pointer;user-select:none;}
+.cat-word.is-returning{display:inline-block;animation:catWordSettle 0.36s cubic-bezier(0.22,1,0.36,1);}
+.cat-knocked{display:inline-block;transform:translate(var(--cat-dx,0px),var(--cat-dy,0px)) rotate(var(--cat-rot,0deg));transition:transform 0.55s cubic-bezier(0.22,1.4,0.36,1) !important;}
+.cat-batted{animation:catBat 0.42s cubic-bezier(0.22,1,0.36,1);}
+@keyframes catWordSettle{0%{transform:scale(1.15);}
+100%{transform:scale(1);}
+}
+@keyframes catBat{0%{transform:scale(1) rotate(0deg);}
+35%{transform:scale(0.92,1.06) rotate(var(--bat-rot,-7deg));}
+72%{transform:scale(1.04,0.96) rotate(calc(var(--bat-rot,-7deg) * -0.35));}
+100%{transform:scale(1) rotate(0deg);}
+}
 @media (max-width:640px){.top-nav{padding:20px 20px 0;}
 .wrap{padding:44px 20px 118px;}
 .hero{padding-bottom:52px;}
@@ -67,5 +80,7 @@ to{transform:translateY(-7px) rotate(1.1deg);}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}
 .js-ready .reveal{opacity:1;transform:none;transition:none;}
 body.zero-g .hero h1,body.zero-g .career-item{animation:none;transform:rotate(-1deg);}
+.cat-batted,.cat-word.is-returning{animation:none;}
+.cat-knocked{transform:none;}
 *,*::before,*::after{transition-duration:0.01ms !important;}
 }
