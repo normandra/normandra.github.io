@@ -203,7 +203,7 @@ export function evaluateCatRig(cat, t) {
     headYaw = f * (1.06 + lookHoriz * 0.35);
     headPitch = 0.06 + lookVert * 0.18;
     headRoll = 0;
-  } else if (pose === 'pounce') {
+  } else if (pose === 'pounce' || pose === 'hop') {
     const pt = clamp(cat.pounceT || 0.4, 0, 1);
     const stretch = 1.0 + Math.sin(pt * Math.PI) * 0.14;
     const pitchArc = lerp(-0.34, 0.28, pt);
@@ -233,6 +233,56 @@ export function evaluateCatRig(cat, t) {
     headYaw = f * 1.12;
     headPitch = pitchArc * 0.5;
     headRoll = 0;
+  } else if (pose === 'eat') {
+    const chew = Math.sin(t * 9.5 + (cat.seed || 1)) * 0.028;
+    const tailWag = Math.sin(t * 2.2 + (cat.seed || 1)) * 0.07;
+    earPin = 0.05;
+    spine = [
+      [-0.42, -0.26, -0.04],
+      [-0.14, -0.22, -0.02],
+      [0.14, -0.28, 0.03],
+      [0.32, -0.40 + chew * 0.5, 0.06],
+      [0.42, -0.46 + chew, 0.09],
+    ];
+    legs = [
+      [0.26, -0.34, 0.14], [0.28, -0.52, 0.15], [0.27, -0.66, 0.15], [0.30, -0.74, 0.16],
+      [0.24, -0.36, -0.10], [0.25, -0.54, -0.10], [0.24, -0.67, -0.09], [0.27, -0.74, -0.09],
+      [-0.42, -0.26, 0.14], [-0.28, -0.44, 0.17], [-0.46, -0.62, 0.15], [-0.36, -0.74, 0.15],
+      [-0.44, -0.28, -0.11], [-0.30, -0.46, -0.11], [-0.48, -0.63, -0.10], [-0.38, -0.74, -0.10],
+    ];
+    tail = [
+      [-0.46, -0.24, -0.04], [-0.62, -0.16, -0.05], [-0.74, -0.02 + tailWag * 0.4, 0.02],
+      [-0.74, 0.16 + tailWag, 0.08], [-0.64 + tailWag * 0.6, 0.28, 0.12], [-0.52 + tailWag, 0.26, 0.14],
+    ];
+    headPos = [0.49, -0.48 + chew * 1.15, 0.11];
+    headYaw = f * 0.85;
+    headPitch = 0.58 + chew * 2.2;
+    headRoll = 0;
+  } else if (pose === 'scratch') {
+    const sw = Math.sin(t * 10.5 + (cat.seed || 1));
+    const tailWag = Math.sin(t * 3.8 + (cat.seed || 1)) * 0.09;
+    earPin = 0.15;
+    spine = [
+      [-0.14, -0.48, -0.06],
+      [-0.06, -0.22, -0.04],
+      [0.06, 0.06, 0.02],
+      [0.18, 0.28, 0.06],
+      [0.24, 0.42, 0.08],
+    ];
+    legs = [
+      [0.18, 0.22, 0.14], [0.36, 0.34 + sw * 0.08, 0.15], [0.48, 0.46 + sw * 0.14, 0.14], [0.54, 0.44 + sw * 0.15, 0.14],
+      [0.14, 0.20, -0.10], [0.32, 0.30 - sw * 0.08, -0.10], [0.44, 0.40 - sw * 0.14, -0.09], [0.50, 0.38 - sw * 0.15, -0.09],
+      [-0.16, -0.46, 0.15], [-0.04, -0.58, 0.19], [-0.20, -0.69, 0.16], [-0.06, -0.74, 0.18],
+      [-0.18, -0.48, -0.12], [-0.06, -0.60, -0.14], [-0.22, -0.70, -0.12], [-0.08, -0.74, -0.12],
+    ];
+    tail = [
+      [-0.20, -0.52, -0.08], [-0.42, -0.56, -0.06], [-0.62, -0.42 + tailWag * 0.4, 0.04],
+      [-0.68, -0.18 + tailWag, 0.12], [-0.60 + tailWag, 0.04, 0.15], [-0.48 + tailWag, 0.12, 0.15],
+    ];
+    headPos = [0.28, 0.48, 0.10];
+    headYaw = f * 0.72;
+    headPitch = -0.14;
+    headRoll = f * 0.08;
   } else {
     // Seated / watch / inspect / reach / pet / groom / startled — proud 3/4 Disney sitting posture.
     const isStartled = pose === 'startled';
@@ -390,70 +440,61 @@ vec2 mapScene(vec3 p) {
   float f = uMeta.z;
   float earPin = uMeta.x;
 
-  // 1. Torso & Neck (partID = 0.45) — muscular haunch, tucked feline waist, deep ribcage, slender neck.
-  float dTorso = sdTaperedCapsule(p, uSpine[0], uSpine[1], 0.23, 0.165);
-  dTorso = smin(dTorso, sdTaperedCapsule(p, uSpine[1], uSpine[2], 0.165, 0.23), 0.10);
-  dTorso = smin(dTorso, sdTaperedCapsule(p, uSpine[2], uSpine[3], 0.22, 0.145), 0.08);
-  dTorso = smin(dTorso, sdTaperedCapsule(p, uSpine[3], uSpine[4], 0.145, 0.128), 0.068);
-  // Soft chest tuft accent on ribcage front.
-  vec3 chestPt = uSpine[2] + vec3(f * 0.06, -0.02, 0.08);
-  dTorso = smin(dTorso, sdEllipsoid(p - chestPt, vec3(0.16, 0.18, 0.16)), 0.09);
+  // 1. Plump Cozy Torso & Soft Neck (partID = 0.45).
+  float dTorso = sdTaperedCapsule(p, uSpine[0], uSpine[1], 0.27, 0.235);
+  dTorso = smin(dTorso, sdTaperedCapsule(p, uSpine[1], uSpine[2], 0.235, 0.27), 0.14);
+  dTorso = smin(dTorso, sdTaperedCapsule(p, uSpine[2], uSpine[3], 0.255, 0.195), 0.13);
+  dTorso = smin(dTorso, sdTaperedCapsule(p, uSpine[3], uSpine[4], 0.195, 0.172), 0.12);
+  vec3 chestPt = uSpine[2] + vec3(f * 0.05, -0.03, 0.08);
+  dTorso = smin(dTorso, sdEllipsoid(p - chestPt, vec3(0.20, 0.21, 0.19)), 0.12);
   vec2 res = vec2(dTorso, 0.45);
 
-  // 2. Sculpted Disney Head (partID = 0.85, ears carved with concave inner pinna).
+  // 2. Rounder Plush Disney Head (partID = 0.85, softly rounded ears & chubby cheeks).
   vec3 hp = transpose(uHeadMat) * (p - uHeadPos);
-  // Cranium slightly wider laterally with soft tapered forehead.
-  float dHead = sdEllipsoid(hp - vec3(0.0, 0.02, 0.0), vec3(0.25, 0.22, 0.23));
-  // Soft cheek tufts flaring gently outward-downward.
-  float ckL = sdTaperedCapsule(hp, vec3(0.15, -0.04, 0.04), vec3(0.27, -0.09, -0.01), 0.075, 0.032);
-  float ckR = sdTaperedCapsule(hp, vec3(-0.15, -0.04, 0.04), vec3(-0.27, -0.09, -0.01), 0.075, 0.032);
-  dHead = smin(dHead, min(ckL, ckR), 0.06);
-  // Dainty protruding feline muzzle + subtle chin.
-  float muzzle = sdTaperedCapsule(hp, vec3(0.0, -0.04, 0.14), vec3(0.0, -0.075, 0.29), 0.105, 0.062);
-  float chin = sdEllipsoid(hp - vec3(0.0, -0.12, 0.21), vec3(0.065, 0.045, 0.07));
-  dHead = smin(dHead, smin(muzzle, chin, 0.035), 0.045);
+  float dHead = sdEllipsoid(hp - vec3(0.0, 0.02, 0.0), vec3(0.295, 0.265, 0.27));
+  float ckL = sdTaperedCapsule(hp, vec3(0.14, -0.04, 0.04), vec3(0.22, -0.055, 0.01), 0.115, 0.085);
+  float ckR = sdTaperedCapsule(hp, vec3(-0.14, -0.04, 0.04), vec3(-0.22, -0.055, 0.01), 0.115, 0.085);
+  dHead = smin(dHead, min(ckL, ckR), 0.11);
+  float muzzle = sdTaperedCapsule(hp, vec3(0.0, -0.04, 0.12), vec3(0.0, -0.065, 0.24), 0.112, 0.088);
+  float chin = sdEllipsoid(hp - vec3(0.0, -0.115, 0.19), vec3(0.085, 0.06, 0.085));
+  dHead = smin(dHead, smin(muzzle, chin, 0.055), 0.085);
 
-  // Expressive curved Disney ears with carved concave front pinnae.
-  float earTopY = 0.43 + earPin * 0.04;
-  float earBackZ = -0.04 + min(0.0, earPin) * 0.08;
-  vec3 eBaseL = vec3(0.13, 0.16, -0.02), eTipL = vec3(0.23, earTopY, earBackZ);
-  vec3 eBaseR = vec3(-0.13, 0.16, -0.02), eTipR = vec3(-0.23, earTopY, earBackZ);
-  float earL = sdTaperedCapsule(hp, eBaseL, eTipL, 0.095, 0.018);
-  float earR = sdTaperedCapsule(hp, eBaseR, eTipR, 0.095, 0.018);
-  // Flatten ear slightly front-to-back and carve inner hollow so Pass 2 inks inner ear rim!
-  float holL = sdTaperedCapsule(hp, eBaseL + vec3(-0.01, 0.03, 0.065), eTipL + vec3(-0.015, -0.035, 0.045), 0.068, 0.014);
-  float holR = sdTaperedCapsule(hp, eBaseR + vec3(0.01, 0.03, 0.065), eTipR + vec3(0.015, -0.035, 0.045), 0.068, 0.014);
-  earL = smax(earL, -holL, 0.018);
-  earR = smax(earR, -holR, 0.018);
+  float earTopY = 0.39 + earPin * 0.035;
+  float earBackZ = -0.03 + min(0.0, earPin) * 0.07;
+  vec3 eBaseL = vec3(0.14, 0.17, -0.02), eTipL = vec3(0.23, earTopY, earBackZ);
+  vec3 eBaseR = vec3(-0.14, 0.17, -0.02), eTipR = vec3(-0.23, earTopY, earBackZ);
+  float earL = sdTaperedCapsule(hp, eBaseL, eTipL, 0.112, 0.048);
+  float earR = sdTaperedCapsule(hp, eBaseR, eTipR, 0.112, 0.048);
+  float holL = sdTaperedCapsule(hp, eBaseL + vec3(-0.01, 0.03, 0.075), eTipL + vec3(-0.015, -0.04, 0.06), 0.062, 0.024);
+  float holR = sdTaperedCapsule(hp, eBaseR + vec3(0.01, 0.03, 0.075), eTipR + vec3(0.015, -0.04, 0.06), 0.062, 0.024);
+  earL = smax(earL, -holL, 0.038);
+  earR = smax(earR, -holR, 0.038);
   float dEars = min(earL, earR);
-  float dHeadAll = smin(dHead, dEars, 0.048);
+  float dHeadAll = smin(dHead, dEars, 0.072);
   res = opU(res, vec2(dHeadAll, 0.85));
 
-  // 3. Four digitigrade limbs with distinct near/far partIDs so overlap contours stay razor sharp.
+  // 3. Chubby Plush Limbs.
   float legRadii[3];
-  legRadii[0] = 0.072; legRadii[1] = 0.050; legRadii[2] = 0.036;
-  float pawTip[4];
-  pawTip[0] = 0.036; pawTip[1] = 0.036; pawTip[2] = 0.038; pawTip[3] = 0.038;
+  legRadii[0] = 0.088; legRadii[1] = 0.068; legRadii[2] = 0.056;
   float legIds[4];
   legIds[0] = 0.62; legIds[1] = 0.25; legIds[2] = 0.74; legIds[3] = 0.34;
 
   for (int li = 0; li < 4; li++) {
     int bi = li * 4;
     float dl = sdTaperedCapsule(p, uLegs[bi], uLegs[bi + 1], legRadii[0], legRadii[1]);
-    dl = smin(dl, sdTaperedCapsule(p, uLegs[bi + 1], uLegs[bi + 2], legRadii[1], legRadii[2]), 0.025);
-    dl = smin(dl, sdTaperedCapsule(p, uLegs[bi + 2], uLegs[bi + 3], legRadii[2], 0.032), 0.022);
-    vec3 pawPt = uLegs[bi + 3] + vec3(f * 0.015, -0.005, 0.0);
-    dl = smin(dl, sdEllipsoid(p - pawPt, vec3(0.056, 0.038, 0.052)), 0.022);
-    // Smooth shoulder/hip attachment into torso only weakly so crease/partID line remains visible.
+    dl = smin(dl, sdTaperedCapsule(p, uLegs[bi + 1], uLegs[bi + 2], legRadii[1], legRadii[2]), 0.042);
+    dl = smin(dl, sdTaperedCapsule(p, uLegs[bi + 2], uLegs[bi + 3], legRadii[2], 0.050), 0.036);
+    vec3 pawPt = uLegs[bi + 3] + vec3(f * 0.014, -0.004, 0.0);
+    dl = smin(dl, sdEllipsoid(p - pawPt, vec3(0.066, 0.048, 0.062)), 0.035);
     res = opU(res, vec2(dl, legIds[li]));
   }
 
-  // 4. Lush tapered 6-segment tail (partID = 0.96).
+  // 4. Fluffy Plush 6-Segment Tail (partID = 0.96).
   float dTail = 1e5;
   float tr[6];
-  tr[0] = 0.052; tr[1] = 0.062; tr[2] = 0.066; tr[3] = 0.062; tr[4] = 0.050; tr[5] = 0.034;
+  tr[0] = 0.066; tr[1] = 0.078; tr[2] = 0.084; tr[3] = 0.080; tr[4] = 0.070; tr[5] = 0.056;
   for (int ti = 0; ti < 5; ti++) {
-    dTail = min(dTail, sdTaperedCapsule(p, uTail[ti], uTail[ti + 1], tr[ti], tr[ti + 1]));
+    dTail = smin(dTail, sdTaperedCapsule(p, uTail[ti], uTail[ti + 1], tr[ti], tr[ti + 1]), 0.03);
   }
   res = opU(res, vec2(dTail, 0.96));
 
@@ -557,39 +598,35 @@ void main() {
     }
 
     if (centerHit > 0.5 && nbHit > 0.5) {
-      // 2. Interior depth & part-overlap occlusion lines (drawn on the foreground edge).
       float dJump = nb.b - c.b;
       float pDiff = abs(nb.a - c.a);
-      if (dJump > 0.026 || (pDiff > 0.07 && dJump > -0.008)) {
-        occEdge += (i < 4) ? 0.36 : 0.24;
+      if (dJump > 0.032 || (pDiff > 0.11 && dJump > -0.008)) {
+        occEdge += (i < 4) ? 0.32 : 0.20;
       }
-      // 3. Fine anatomical normal creases (inner ear hollow, cheek tuft, shoulder blade).
       vec3 nN = unpackN(nb);
       float nd = 1.0 - max(0.0, dot(nC, nN));
-      if (nd > 0.22) {
-        creaseEdge += smoothstep(0.22, 0.62, nd) * ((i < 4) ? 0.28 : 0.16);
+      if (nd > 0.36) {
+        creaseEdge += smoothstep(0.36, 0.80, nd) * ((i < 4) ? 0.24 : 0.14);
       }
     }
   }
 
-  // Disney line-weight hierarchy: slightly heavier underside curves, finer top sunlit curves.
-  float weightMod = clamp(1.0 - nC.y * 0.28, 0.82, 1.32);
-  float sil = smoothstep(0.14, 0.60, silEdge * weightMod);
-  float occ = smoothstep(0.16, 0.64, occEdge * weightMod);
-  float crease = smoothstep(0.22, 0.80, creaseEdge) * 0.68;
+  // Soft pencil-sketch contour blending: less sharp, rounder weighted curves.
+  float weightMod = clamp(1.0 - nC.y * 0.22, 0.86, 1.24);
+  float sil = smoothstep(0.18, 0.84, silEdge * weightMod);
+  float occ = smoothstep(0.22, 0.86, occEdge * weightMod);
+  float crease = smoothstep(0.28, 0.90, creaseEdge) * 0.42;
 
-  // Classic Disney pre-color pencil shadow-guide terminator along key light (-0.45, 0.65, 0.60).
   float shadowGuide = 0.0;
   if (centerHit > 0.5) {
     float ndl = dot(nC, normalize(vec3(-0.45, 0.65, 0.60)));
-    float band = 1.0 - smoothstep(0.0, 0.055, abs(ndl - 0.10));
-    shadowGuide = band * 0.16;
+    float band = 1.0 - smoothstep(0.0, 0.06, abs(ndl - 0.10));
+    shadowGuide = band * 0.11;
   }
 
-  // Subtle graphite paper tooth & slight stepped frame pencil grain.
   float tooth = mix(0.84, 1.0, hash12(floor(gl_FragCoord.xy) + uBoiler * 17.0));
   float inkAmount = clamp(max(sil, occ) + crease * (1.0 - max(sil, occ)) + shadowGuide * (1.0 - max(sil, occ)), 0.0, 1.0);
-  inkAmount *= mix(1.0, tooth, 0.28);
+  inkAmount *= mix(1.0, tooth, 0.24) * 0.90;
 
   if (centerHit < 0.5 && inkAmount < 0.03) {
     fragColor = vec4(0.0);
@@ -632,8 +669,8 @@ function drawDisneyFaceOverlay(ctx, cat, rig, pal) {
   const { headPos, headMat } = rig;
   const f = rig.facing;
   const pose = cat.pose || 'sit';
-  const sleepy = pose === 'nap' || pose === 'pet' || pose === 'groom' || (cat.blink || 0) > 0;
-  const wide = pose === 'startled' || pose === 'stalk' || pose === 'wiggle' || pose === 'pounce';
+  const sleepy = pose === 'nap' || pose === 'pet' || pose === 'groom' || pose === 'eat' || (cat.blink || 0) > 0;
+  const wide = pose === 'startled' || pose === 'stalk' || pose === 'wiggle' || pose === 'pounce' || pose === 'hop';
 
   const projLocal = (lx, ly, lz) => {
     const wp = xformHead(headPos, headMat, lx, ly, lz);
@@ -656,130 +693,108 @@ function drawDisneyFaceOverlay(ctx, cat, rig, pal) {
     const normSide = norm3(xformVec(headMat, side * 0.38, 0.08, 0.92));
     if (normSide[2] < 0.08) continue;
 
-    const eOuter = projLocal(side * 0.145, 0.045, 0.205).pt;
-    const eInner = projLocal(side * 0.052, 0.025, 0.245).pt;
-    const eTop = projLocal(side * 0.098, 0.085, 0.228).pt;
-    const eBot = projLocal(side * 0.098, 0.008, 0.232).pt;
+    const eOuter = projLocal(side * 0.155, 0.048, 0.225).pt;
+    const eInner = projLocal(side * 0.058, 0.028, 0.265).pt;
+    const eTop = projLocal(side * 0.106, 0.088, 0.252).pt;
+    const eBot = projLocal(side * 0.106, 0.012, 0.252).pt;
     const irisPt = projLocal(
-      side * 0.096 + (cat.lookX || 0) * rightVec[0] * 0.016,
-      0.044 - (cat.lookY || 0) * 0.014,
-      0.238
+      side * 0.104 + (cat.lookX || 0) * rightVec[0] * 0.016,
+      0.046 - (cat.lookY || 0) * 0.014,
+      0.260
     ).pt;
 
     if (sleepy) {
-      // Graceful curved closed lash + dainty outer flick.
       const mid = lerp3([eInner[0], eInner[1], 0], [eOuter[0], eOuter[1], 0], 0.5);
-      ctx.lineWidth = 2.1;
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
       ctx.moveTo(eInner[0], eInner[1] + 1);
-      ctx.quadraticCurveTo(mid[0], mid[1] + 4.2, eOuter[0], eOuter[1] + 0.5);
-      ctx.stroke();
-      // Tiny outer lash tip.
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(eOuter[0], eOuter[1] + 0.5);
-      ctx.lineTo(eOuter[0] + (eOuter[0] - eInner[0]) * 0.16, eOuter[1] - 1.4);
+      ctx.quadraticCurveTo(mid[0], mid[1] + 3.8, eOuter[0], eOuter[1] + 0.5);
       ctx.stroke();
     } else {
-      // Tapered Disney upper eyelid lash arc + soft lower lid hint + ink iris + paper glint.
       const foreshorten = clamp(normSide[2], 0.35, 1.0);
-      ctx.lineWidth = 2.55;
+      ctx.lineWidth = 2.05;
       ctx.beginPath();
       ctx.moveTo(eInner[0], eInner[1]);
-      ctx.quadraticCurveTo(eTop[0], eTop[1] - (wide ? 1.6 : 0), eOuter[0], eOuter[1] - 0.9);
+      ctx.quadraticCurveTo(eTop[0], eTop[1] - (wide ? 1.2 : 0), eOuter[0], eOuter[1] - 0.5);
       ctx.stroke();
 
-      // Tiny Disney outer lash flare.
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(eOuter[0], eOuter[1] - 0.9);
-      ctx.lineTo(eOuter[0] + (eOuter[0] - eInner[0]) * 0.20, eOuter[1] - 2.9);
-      ctx.stroke();
-
-      // Delicate lower lid stroke.
       ctx.save();
-      ctx.globalAlpha *= 0.62;
-      ctx.lineWidth = 1.15;
+      ctx.globalAlpha *= 0.48;
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.moveTo(lerp(eInner[0], eOuter[0], 0.18), lerp(eInner[1], eBot[1], 0.8));
-      ctx.quadraticCurveTo(eBot[0], eBot[1] + 1.1, lerp(eInner[0], eOuter[0], 0.82), lerp(eOuter[1], eBot[1], 0.8));
+      ctx.moveTo(lerp(eInner[0], eOuter[0], 0.22), lerp(eInner[1], eBot[1], 0.8));
+      ctx.quadraticCurveTo(eBot[0], eBot[1] + 1.0, lerp(eInner[0], eOuter[0], 0.78), lerp(eOuter[1], eBot[1], 0.8));
       ctx.stroke();
       ctx.restore();
 
-      // Almond/round iris & lively paper glint.
-      const rx = (wide ? 4.1 : 3.6) * foreshorten;
-      const ry = wide ? 4.9 : 4.4;
+      const rx = (wide ? 4.2 : 3.8) * foreshorten;
+      const ry = wide ? 4.7 : 4.2;
       ctx.beginPath();
       ctx.ellipse(irisPt[0], irisPt[1], rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.fillStyle = pal.glint;
       ctx.beginPath();
-      ctx.arc(irisPt[0] - rx * 0.34, irisPt[1] - ry * 0.32, 1.25, 0, Math.PI * 2);
+      ctx.arc(irisPt[0] - rx * 0.32, irisPt[1] - ry * 0.30, 1.35, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = pal.ink;
 
-      // Subtle lifted Disney eyebrow expression tick above inner corner.
-      const bIn = projLocal(side * 0.068, 0.118, 0.222).pt;
-      const bOut = projLocal(side * 0.125, 0.126, 0.195).pt;
+      const bIn = projLocal(side * 0.072, 0.122, 0.242).pt;
+      const bOut = projLocal(side * 0.128, 0.130, 0.215).pt;
       ctx.save();
-      ctx.globalAlpha *= 0.65;
-      ctx.lineWidth = 1.2;
+      ctx.globalAlpha *= 0.48;
+      ctx.lineWidth = 1.05;
       ctx.beginPath();
       ctx.moveTo(bIn[0], bIn[1]);
-      ctx.quadraticCurveTo((bIn[0] + bOut[0]) * 0.5, (bIn[1] + bOut[1]) * 0.5 - 1.2, bOut[0], bOut[1]);
+      ctx.quadraticCurveTo((bIn[0] + bOut[0]) * 0.5, (bIn[1] + bOut[1]) * 0.5 - 1.1, bOut[0], bOut[1]);
       ctx.stroke();
       ctx.restore();
     }
   }
 
-  // 2. Dainty Disney Feline Nose & Delicate Muzzle Line.
+  // 2. Soft Tiny Rounded Nose & Delicate Muzzle Curve.
   if (fwd[2] > -0.15) {
-    const nL = projLocal(-0.024, -0.055, 0.295).pt;
-    const nR = projLocal(0.024, -0.055, 0.295).pt;
-    const nB = projLocal(0.0, -0.076, 0.298).pt;
-    ctx.lineWidth = 1.3;
+    const nC = projLocal(0.0, -0.048, 0.312).pt;
     ctx.beginPath();
-    ctx.moveTo(nL[0], nL[1]);
-    ctx.quadraticCurveTo((nL[0] + nR[0]) * 0.5, nL[1] - 1.2, nR[0], nR[1]);
-    ctx.lineTo(nB[0], nB[1]);
-    ctx.closePath();
+    ctx.ellipse(nC[0], nC[1], 2.1, 1.45, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle delicate muzzle curve beneath nose.
-    const mC = projLocal(0, -0.104, 0.285).pt;
-    const mL = projLocal(-0.048, -0.098, 0.268).pt;
-    const mR = projLocal(0.048, -0.098, 0.268).pt;
-    ctx.lineWidth = 1.25;
+    const mC = projLocal(0, -0.076, 0.305).pt;
+    const mL = projLocal(-0.045, -0.070, 0.285).pt;
+    const mR = projLocal(0.045, -0.070, 0.285).pt;
+    ctx.save();
+    ctx.globalAlpha *= 0.78;
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
-    ctx.moveTo(nB[0], nB[1]);
+    ctx.moveTo(nC[0], nC[1] + 1.2);
     ctx.lineTo(mC[0], mC[1]);
     ctx.moveTo(mL[0], mL[1]);
-    ctx.quadraticCurveTo(lerp(mL[0], mC[0], 0.5), mC[1] + 2.2, mC[0], mC[1]);
-    ctx.quadraticCurveTo(lerp(mR[0], mC[0], 0.5), mC[1] + 2.2, mR[0], mR[1]);
+    ctx.quadraticCurveTo(lerp(mL[0], mC[0], 0.5), mC[1] + 2.1, mC[0], mC[1]);
+    ctx.quadraticCurveTo(lerp(mR[0], mC[0], 0.5), mC[1] + 2.1, mR[0], mR[1]);
     ctx.stroke();
+    ctx.restore();
   }
 
-  // 3. Sweeping 3D-Projected Disney Whiskers (foreshorten accurately with head turn).
+  // 3. Soft Foreshortened Whiskers.
   for (const side of [-1, 1]) {
     if (norm3(xformVec(headMat, side * 0.6, -0.1, 0.8))[2] < -0.1) continue;
     const wRoots = [
-      [side * 0.085, -0.068, 0.255],
-      [side * 0.092, -0.082, 0.248],
-      [side * 0.082, -0.095, 0.240],
+      [side * 0.09, -0.055, 0.265],
+      [side * 0.095, -0.070, 0.258],
+      [side * 0.085, -0.084, 0.248],
     ];
     const wTips = [
-      [side * 0.34, -0.035, 0.19],
-      [side * 0.37, -0.088, 0.17],
-      [side * 0.32, -0.135, 0.16],
+      [side * 0.34, -0.032, 0.20],
+      [side * 0.36, -0.080, 0.18],
+      [side * 0.32, -0.125, 0.17],
     ];
     ctx.save();
-    ctx.globalAlpha *= 0.85;
-    ctx.lineWidth = 1.05;
+    ctx.globalAlpha *= 0.65;
+    ctx.lineWidth = 0.95;
     for (let i = 0; i < 3; i++) {
       const a = projLocal(...wRoots[i]).pt;
       const b = projLocal(...wTips[i]).pt;
-      const ctrl = [(a[0] + b[0]) * 0.5, lerp(a[1], b[1], 0.38) - 1.5];
+      const ctrl = [(a[0] + b[0]) * 0.5, lerp(a[1], b[1], 0.38) - 1.4];
       ctx.beginPath();
       ctx.moveTo(a[0], a[1]);
       ctx.quadraticCurveTo(ctrl[0], ctrl[1], b[0], b[1]);
@@ -1001,7 +1016,11 @@ export function createCatRenderer() {
         mainCtx.translate(cat.x, cat.y);
         mainCtx.scale(cat.dir >= 0 ? 1 : -1, 1);
         mainCtx.save();
-        mainCtx.translate(0, Math.round((hCel[1] - 188) * 0.65));
+        const tagY = (cat.pose === 'hop' || cat.pose === 'pounce') ? -46
+          : cat.pose === 'eat' ? -34
+          : cat.pose === 'scratch' ? -30
+          : Math.round((hCel[1] - 188) * 0.65);
+        mainCtx.translate(0, tagY);
         mainCtx.restore();
         mainCtx.restore();
         return;

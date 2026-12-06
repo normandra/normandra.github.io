@@ -1,9 +1,23 @@
-// Full-viewport 3D-to-2D Disney line-art simulation of Biscuit & Miso with utility-driven behavior.
+// Full-viewport 3D-to-2D Disney line-art simulation of Biscuit & Miso with cozy margin props & click-noise AI.
 import { createCatRenderer } from './cat3d.js';
 
 const PALETTES = {
-  light: { bg: '#faf9f5', ink: '#141413', soft: 'rgba(20,20,19,0.34)', glint: '#faf9f5' },
-  dark: { bg: '#111110', ink: '#f3f2ed', soft: 'rgba(243,242,237,0.34)', glint: '#111110' },
+  light: {
+    bg: '#faf9f5',
+    ink: '#2b2926',
+    soft: 'rgba(43,41,38,0.34)',
+    prop: 'rgba(43,41,38,0.32)',
+    propFaint: 'rgba(43,41,38,0.15)',
+    glint: '#faf9f5',
+  },
+  dark: {
+    bg: '#111110',
+    ink: '#e0ddd4',
+    soft: 'rgba(224,221,212,0.34)',
+    prop: 'rgba(224,221,212,0.30)',
+    propFaint: 'rgba(224,221,212,0.14)',
+    glint: '#111110',
+  },
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -18,10 +32,10 @@ function hash1(n) {
 
 function penOffset(seed, u) {
   return (Math.sin(u * 4.3 + seed * 1.7) * 0.65 + Math.cos(u * 9.1 - seed * 2.3) * 0.35) * 0.72 +
-    Math.sin(u * 23.0 + seed * 5.9) * 0.28 * 0.28;
+    Math.sin(u * 23.0 + seed * 5.9) * 0.078;
 }
 
-function buildWobblyPoints(segs, seed = 1, amp = 0.65, closed = false) {
+function buildWobblyPoints(segs, seed = 1, amp = 0.55, closed = false) {
   const pts = [];
   let cx = 0, cy = 0, uAcc = 0;
   const pushPt = (x, y, nx, ny, u) => {
@@ -85,7 +99,7 @@ function traceSmooth(ctx, pts, closed = false) {
 }
 
 function inkStroke(ctx, segs, opts = {}) {
-  const { seed = 1, amp = 0.6, width = 2.15, color = null, closed = false, fill = null, doublePass = false } = opts;
+  const { seed = 1, amp = 0.55, width = 1.6, color = null, closed = false, fill = null } = opts;
   const pts = buildWobblyPoints(segs, seed, amp, closed);
   traceSmooth(ctx, pts, closed);
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
@@ -93,15 +107,6 @@ function inkStroke(ctx, segs, opts = {}) {
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.lineWidth = width;
   ctx.stroke();
-  if (doublePass) {
-    ctx.save();
-    ctx.globalAlpha *= 0.28;
-    ctx.lineWidth = width * 0.72;
-    ctx.translate(0.25 * hash1(seed + 9), 0.25 * hash1(seed + 17));
-    traceSmooth(ctx, pts, closed);
-    ctx.stroke();
-    ctx.restore();
-  }
 }
 
 function inkBlob(ctx, cx, cy, rx, ry, opts = {}) {
@@ -113,19 +118,6 @@ function inkBlob(ctx, cx, cy, rx, ry, opts = {}) {
     ['C', cx - rx * k, cy + ry, cx - rx, cy + ry * k, cx - rx, cy],
     ['C', cx - rx, cy - ry * k, cx - rx * k, cy - ry, cx, cy - ry],
   ], { ...opts, closed: true });
-}
-
-function drawYarn(ctx, yarn, pal) {
-  ctx.save();
-  ctx.translate(yarn.x, yarn.y);
-  ctx.scale(yarn.scale, yarn.scale);
-  inkStroke(ctx, [['M', 6, 6], ['C', 17, 11, 25, 5, 34, 9], ['Q', 42, 12, 47, 8]], { seed: 71, amp: 0.38, width: 1.45, color: pal.soft });
-  ctx.rotate(yarn.rot);
-  inkBlob(ctx, 0, 0, 9.5, 9.2, { seed: 72, amp: 0.42, width: 1.85, color: pal.ink, fill: pal.bg });
-  inkStroke(ctx, [['M', -6, -5], ['Q', 0, -1, 7, -3.5]], { seed: 73, amp: 0.28, width: 1.25, color: pal.ink });
-  inkStroke(ctx, [['M', -8, 1], ['Q', 0, 4.5, 8, 0]], { seed: 74, amp: 0.28, width: 1.25, color: pal.ink });
-  inkStroke(ctx, [['M', -3.5, -8], ['Q', 1.8, 0, -2.5, 8]], { seed: 75, amp: 0.28, width: 1.25, color: pal.ink });
-  ctx.restore();
 }
 
 export function initBackgroundCats(canvas) {
@@ -151,42 +143,81 @@ export function initBackgroundCats(canvas) {
   window.addEventListener('resize', measureLayout, { passive: true });
   new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-  const isDesktopLayout = () => vw >= 1040 && wrapRect.left > 125;
+  const isDesktopLayout = () => vw >= 1040 && wrapRect.left > 140;
+
+  function computeProps() {
+    const s = isDesktopLayout() ? 1.0 : 0.78;
+    if (isDesktopLayout()) {
+      const bedX = clamp(wrapRect.left * 0.30, 62, wrapRect.left - 120);
+      const bedY = vh - 30;
+      const bowlX = bedX + 132 < wrapRect.left - 38 ? bedX + 132 : clamp(vw * 0.32, 96, vw - 96);
+      const bowlY = vh - 22;
+      const treeX = clamp(wrapRect.right + (vw - wrapRect.right) * 0.52, wrapRect.right + 84, vw - 76);
+      const baseY = vh - 18;
+      const midY = vh - 108, midX = treeX - 22;
+      const topY = vh - 196, topX = treeX + 16;
+      return {
+        scale: s,
+        bed: { x: bedX, y: bedY },
+        bowls: { x: bowlX, y: bowlY, foodX: bowlX - 18, waterX: bowlX + 18 },
+        tree: {
+          x: treeX, baseY, midX, midY, topX, topY, hasTop: true,
+          baseSpot: { x: treeX - 50, y: vh - 26 },
+          scratchSpot: { x: treeX - 36, y: vh - 24 },
+          midSpot: { x: midX, y: midY - 12 },
+          topSpot: { x: topX, y: topY - 12 },
+        },
+      };
+    }
+    const bedX = clamp(vw * 0.20, 56, vw - 56), bedY = vh - 26;
+    const bowlX = clamp(vw * 0.50, 125, vw - 125), bowlY = vh - 18;
+    const treeX = clamp(vw * 0.80, 56, vw - 52), baseY = vh - 18, midY = vh - 72;
+    return {
+      scale: s,
+      bed: { x: bedX, y: bedY },
+      bowls: { x: bowlX, y: bowlY, foodX: bowlX - 14, waterX: bowlX + 14 },
+      tree: {
+        x: treeX, baseY, midX: treeX, midY, topX: treeX, topY: midY, hasTop: false,
+        baseSpot: { x: treeX - 42, y: vh - 24 },
+        scratchSpot: { x: treeX - 28, y: vh - 22 },
+        midSpot: { x: treeX, y: midY - 10 },
+        topSpot: { x: treeX, y: midY - 10 },
+      },
+    };
+  }
+
+  let props = computeProps();
 
   function computePerches() {
     if (isDesktopLayout()) {
-      const lx = clamp(wrapRect.left * 0.5, 62, wrapRect.left - 54);
-      const rx = clamp(wrapRect.right + (vw - wrapRect.right) * 0.5, wrapRect.right + 54, vw - 62);
+      const lx = props.bed.x;
+      const rx = props.tree.x - 42;
       return [
-        { x: lx, y: vh - 46, zone: 'left' },
-        { x: lx + 14, y: vh * 0.56, zone: 'left' },
-        { x: lx - 8, y: Math.max(170, vh * 0.32), zone: 'left' },
-        { x: rx, y: vh - 46, zone: 'right' },
-        { x: rx - 12, y: vh * 0.58, zone: 'right' },
-        { x: rx + 6, y: Math.max(175, vh * 0.34), zone: 'right' },
-        { x: clamp(vw * 0.32, 90, vw - 90), y: vh - 34, zone: 'bottom' },
-        { x: clamp(vw * 0.68, 90, vw - 90), y: vh - 34, zone: 'bottom' },
+        { x: props.bed.x, y: props.bed.y - 4 },
+        { x: lx + 16, y: vh * 0.56 },
+        { x: lx - 8, y: Math.max(170, vh * 0.34) },
+        { x: rx, y: vh - 34 },
+        { x: rx - 14, y: vh * 0.58 },
+        { x: clamp(vw * 0.34, 90, vw - 90), y: vh - 30 },
+        { x: clamp(vw * 0.66, 90, vw - 90), y: vh - 30 },
       ];
     }
     return [
-      { x: clamp(vw * 0.2, 54, vw - 54), y: vh - 34, zone: 'bottom' },
-      { x: clamp(vw * 0.45, 54, vw - 54), y: vh - 30, zone: 'bottom' },
-      { x: clamp(vw * 0.78, 54, vw - 54), y: vh - 34, zone: 'bottom' },
-      { x: clamp(vw * 0.62, 54, vw - 54), y: vh - 38, zone: 'bottom' },
+      { x: props.bed.x, y: props.bed.y - 4 },
+      { x: clamp(vw * 0.38, 54, vw - 54), y: vh - 28 },
+      { x: props.tree.baseSpot.x, y: props.tree.baseSpot.y },
+      { x: clamp(vw * 0.64, 54, vw - 54), y: vh - 32 },
     ];
   }
 
   let perches = computePerches();
   const clampWalkable = (x, y) => ({
     x: clamp(x, 54, vw - 54),
-    y: clamp(y, isDesktopLayout() ? 140 : Math.max(140, vh - 82), vh - 24),
+    y: clamp(y, isDesktopLayout() ? 140 : Math.max(140, vh - 82), vh - 22),
   });
 
-  const yarnInit = isDesktopLayout()
-    ? { x: perches[3].x - 24, y: vh - 32 }
-    : { x: clamp(vw * 0.64, 50, vw - 50), y: vh - 26 };
-  const yarn = { x: yarnInit.x, y: yarnInit.y, vx: 0, vy: 0, rot: 0.4, activeTimer: 0, scale: isDesktopLayout() ? 1 : 0.82 };
-  const ripples = [];
+  const noiseWaves = [];
+  const noise = { x: vw * 0.5, y: vh * 0.5, timer: 0, seq: 0 };
 
   function makeCat(cfg) {
     const scale = isDesktopLayout() ? 1.0 : 0.8;
@@ -199,44 +230,58 @@ export function initBackgroundCats(canvas) {
       goal: cfg.initialGoal, pose: cfg.initialPose,
       goalElapsed: 0, minDuration: 4, maxDuration: 18, phaseTimer: 0,
       animAccum: 0, animFrame: cfg.seed % 14,
-      poseHold: 0, dirHold: 0, arrived: false, batCooldown: 0, petCooldown: 0, startleCooldown: 0,
+      poseHold: 0, dirHold: 0, arrived: cfg.initialArrived || false,
+      petCooldown: 0, startleCooldown: 0, treeCooldown: 0,
+      onTree: cfg.initialTree || 0, targetTree: 0, pendingGoal: null,
+      noiseGlanceTimer: 0, pomSwing: 0,
       pounceT: 0, pounceStartX: cfg.x, pounceStartY: cfg.y, pounceEndX: cfg.x, pounceEndY: cfg.y,
-      energy: cfg.initialEnergy, curiosity: cfg.curiosityBase, social: 0.42, trust: 0.88, boredom: 0,
+      energy: cfg.initialEnergy, hunger: cfg.initialHunger,
+      curiosity: cfg.curiosityBase, social: 0.42, trust: 0.88, boredom: 0,
       petCharge: 0, renderAlpha: 0.86, evalTimer: 0.25, mark: '', markTimer: 0,
     };
   }
 
-  // Miso: calm, curled asleep in bottom-left margin.
+  // Miso: calm, curled asleep on the left cushion bed.
   const miso = makeCat({
     id: 'miso',
-    x: perches[0].x, y: perches[0].y, dir: 1,
-    speed: 82, hunterBias: 0.14, sleepBias: 0.85, curiosityBase: 0.48,
-    initialGoal: 'nap', initialPose: 'nap', initialEnergy: 0.55,
-    seed: 17, tabby: false, collarDot: true,
+    x: props.bed.x, y: props.bed.y - 4, dir: 1,
+    speed: 80, hunterBias: 0.14, sleepBias: 0.85, curiosityBase: 0.48,
+    initialGoal: 'nap', initialPose: 'nap', initialEnergy: 0.55, initialHunger: 0.22,
+    initialArrived: true, initialTree: 0, seed: 17, tabby: false, collarDot: true,
   });
 
-  // Biscuit: bold hunter-playful, awake in right margin.
-  const biscuitPos = isDesktopLayout() ? perches[3] : perches[2];
+  // Biscuit: curious, perched on cat tree middle shelf (desktop) or beside scratcher (mobile).
+  const bStart = isDesktopLayout() ? props.tree.midSpot : props.tree.baseSpot;
   const biscuit = makeCat({
     id: 'biscuit',
-    x: biscuitPos.x, y: biscuitPos.y, dir: -1,
-    speed: 102, hunterBias: 1.0, sleepBias: 0.35, curiosityBase: 0.78,
-    initialGoal: 'watch_cursor', initialPose: 'sit', initialEnergy: 0.84,
+    x: bStart.x, y: bStart.y, dir: -1,
+    speed: 100, hunterBias: 1.0, sleepBias: 0.35, curiosityBase: 0.78,
+    initialGoal: isDesktopLayout() ? 'tree_perch' : 'watch_cursor',
+    initialPose: 'sit', initialEnergy: 0.84, initialHunger: 0.34,
+    initialArrived: true, initialTree: isDesktopLayout() ? 1 : 0,
     seed: 53, tabby: true, collarDot: false,
   });
 
   const cats = [miso, biscuit];
 
   window.addEventListener('resize', () => {
+    props = computeProps();
     perches = computePerches();
     for (const c of cats) {
-      const clamped = clampWalkable(c.x, c.y);
-      c.x = clamped.x; c.y = clamped.y;
-      const tClamped = clampWalkable(c.targetX, c.targetY);
-      c.targetX = tClamped.x; c.targetY = tClamped.y;
+      if (!props.tree.hasTop && c.onTree === 2) c.onTree = 1;
+      if (c.onTree === 1) {
+        c.x = props.tree.midSpot.x; c.y = props.tree.midSpot.y;
+        c.targetX = c.x; c.targetY = c.y;
+      } else if (c.onTree === 2) {
+        c.x = props.tree.topSpot.x; c.y = props.tree.topSpot.y;
+        c.targetX = c.x; c.targetY = c.y;
+      } else {
+        const cl = clampWalkable(c.x, c.y);
+        c.x = cl.x; c.y = cl.y;
+        const tl = clampWalkable(c.targetX, c.targetY);
+        c.targetX = tl.x; c.targetY = tl.y;
+      }
     }
-    yarn.x = clamp(yarn.x, 46, vw - 46);
-    yarn.y = clamp(yarn.y, isDesktopLayout() ? 140 : Math.max(140, vh - 82), vh - 24);
   }, { passive: true });
 
   const mouse = { x: vw * 0.5, y: vh * 0.5, vx: 0, vy: 0, speed: 0, inside: false, stillTime: 0, lastMoveAge: 9 };
@@ -253,13 +298,12 @@ export function initBackgroundCats(canvas) {
     mouse.stillTime = mouse.speed < 25 ? mouse.stillTime : 0;
     if (mouse.speed > 40) mouse.lastMoveAge = 0;
 
-    // Gentle petting stroke accumulation vs sudden startle lunge!
     for (const c of cats) {
       const d = dist(c.x, c.y - 20 * c.scale, nx, ny);
       if (d < 54 && mouse.speed >= 18 && mouse.speed <= 270) {
         c.petCharge = clamp(c.petCharge + 0.14, 0, 1.3);
         c.boredom = Math.max(0, c.boredom - 0.15);
-      } else if (d < 150 && mouse.speed > 920 && c.goal !== 'nap' && c.goal !== 'flee' && c.goal !== 'startled' && c.startleCooldown <= 0) {
+      } else if (d < 150 && mouse.speed > 920 && c.goal !== 'nap' && c.goal !== 'tree_nap' && c.goal !== 'flee' && c.goal !== 'startled' && c.startleCooldown <= 0 && c.onTree === 0) {
         const toward = (c.x - nx) * mouse.vx + (c.y - ny) * mouse.vy;
         if (toward > 0) startStartle(c, nx, ny);
       }
@@ -276,25 +320,45 @@ export function initBackgroundCats(canvas) {
     if (wrapEl) wrapRect = wrapEl.getBoundingClientRect();
   }, { passive: true });
 
-  // Clicking empty whitespace (never interactive buttons/links) rolls the subtle yarn ball cleanly.
+  // Clicking empty whitespace emits an acoustic room-noise stimulus.
   window.addEventListener('pointerdown', (e) => {
     if (e.target && e.target.closest && e.target.closest('a,button,input,textarea,select,.tone-switch')) return;
-    const ptX = clamp(e.clientX, 46, vw - 46), ptY = clamp(e.clientY, 140, vh - 24);
-    ripples.push({ x: ptX, y: ptY, r: 4, alpha: 0.55 });
-    const clampedTarget = clampWalkable(ptX, ptY);
-    const dx = clampedTarget.x - yarn.x, dy = clampedTarget.y - yarn.y, d = Math.hypot(dx, dy);
-    if (d < 40) {
-      const ang = (ptX > vw * 0.5 ? Math.PI : 0) + (Math.random() - 0.5) * 0.8;
-      yarn.vx = Math.cos(ang) * 260; yarn.vy = Math.sin(ang) * 120;
-    } else {
-      const sp = clamp(d * 1.15, 160, 320);
-      yarn.vx = (dx / d) * sp; yarn.vy = (dy / d) * sp;
-    }
-    yarn.activeTimer = 4.5;
-    biscuit.boredom = Math.max(0, biscuit.boredom - 0.45);
-    if (biscuit.goal !== 'flee' && biscuit.goal !== 'startled') {
-      setGoal(biscuit, 'chase_yarn', 1.2, 5.0);
-      biscuit.mark = '?'; biscuit.markTimer = 0.85;
+    const ptX = clamp(e.clientX, 24, vw - 24), ptY = clamp(e.clientY, 24, vh - 20);
+    noiseWaves.push({ x: ptX, y: ptY, age: 0, dur: 0.95 });
+    noise.x = ptX; noise.y = ptY; noise.timer = 4.6; noise.seq += 1;
+
+    for (const c of cats) {
+      const dNoise = dist(c.x, c.y - 16 * c.scale, ptX, ptY);
+      c.boredom = Math.max(0, c.boredom - 0.35);
+
+      if (dNoise < 115) {
+        if (c.pose === 'nap') {
+          setGoal(c, 'watch_noise', 2.2, 4.0, {}, true);
+          c.mark = '?'; c.markTimer = 0.9;
+        } else if (c.goal !== 'flee' && c.goal !== 'startled' && c.goal !== 'hop_up' && c.goal !== 'hop_down' && c.startleCooldown <= 0) {
+          if (c.onTree > 0) {
+            setGoal(c, 'watch_noise', 2.0, 3.6, {}, true);
+            c.mark = '!'; c.markTimer = 0.8;
+          } else {
+            startStartle(c, ptX, ptY);
+          }
+        }
+      } else if (dNoise < 390) {
+        if (c.pose === 'nap') {
+          c.earTwitchL = 0.55; c.earTwitchR = -0.45;
+        } else if (c.id === 'biscuit' && c.goal !== 'flee' && c.goal !== 'startled' && c.goal !== 'eat' && c.goal !== 'hop_up' && c.goal !== 'hop_down') {
+          c.mark = '?'; c.markTimer = 0.85;
+          const ang = Math.atan2(c.y - ptY, c.x - ptX);
+          const spot = clampWalkable(ptX + Math.cos(ang) * 76, ptY + Math.sin(ang) * 76);
+          if (c.onTree > 0) startHopDown(c, 'investigate_noise', spot);
+          else setGoal(c, 'investigate_noise', 2.2, 4.6, spot);
+        } else if (c.goal !== 'eat' && c.goal !== 'flee' && c.goal !== 'startled' && c.goal !== 'hop_up' && c.goal !== 'hop_down') {
+          setGoal(c, 'watch_noise', 1.8, 3.6);
+        }
+      } else if (c.pose !== 'nap') {
+        c.noiseGlanceTimer = 1.6;
+        c.earTwitchL = 0.45; c.earTwitchR = -0.35;
+      }
     }
   }, { passive: true });
 
@@ -322,6 +386,27 @@ export function initBackgroundCats(canvas) {
     }
   }
 
+  function startHop(cat, destX, destY, targetTree, goalName, minDur, maxDur, nextGoalAfter = null) {
+    cat.goal = goalName;
+    cat.goalElapsed = 0;
+    cat.minDuration = minDur;
+    cat.maxDuration = maxDur;
+    cat.phaseTimer = 0;
+    cat.arrived = false;
+    cat.targetTree = targetTree;
+    cat.pendingGoal = nextGoalAfter;
+    cat.pounceStartX = cat.x; cat.pounceStartY = cat.y;
+    cat.pounceEndX = destX; cat.pounceEndY = destY;
+    cat.targetX = destX; cat.targetY = destY;
+    cat.pounceT = 0;
+    setPose(cat, 'hop', 0.45, true);
+    if (Math.abs(destX - cat.x) > 10) setDir(cat, destX >= cat.x ? 1 : -1, true);
+  }
+
+  function startHopDown(cat, nextGoal, nextExtra = {}) {
+    startHop(cat, props.tree.baseSpot.x, props.tree.baseSpot.y, 0, 'hop_down', 0.45, 0.6, { goal: nextGoal, extra: nextExtra });
+  }
+
   function startStartle(cat, threatX, threatY) {
     cat.goal = 'startled';
     setPose(cat, 'startled', 0.42, true);
@@ -346,8 +431,11 @@ export function initBackgroundCats(canvas) {
     cat.maxDuration = maxDur;
     cat.phaseTimer = 0;
     cat.arrived = false;
+    cat.pendingGoal = null;
     if (extra.x !== undefined) cat.targetX = extra.x;
     if (extra.y !== undefined) cat.targetY = extra.y;
+    if (extra.targetTree !== undefined) cat.targetTree = extra.targetTree;
+
     if (goal === 'nap' || goal === 'cuddle_nap') {
       if (dist(cat.x, cat.y, cat.targetX, cat.targetY) <= 22) {
         cat.arrived = true;
@@ -355,9 +443,23 @@ export function initBackgroundCats(canvas) {
       } else {
         setPose(cat, 'walk', 0.6, force);
       }
+    } else if (goal === 'tree_perch' || goal === 'tree_nap') {
+      if (cat.onTree === cat.targetTree && dist(cat.x, cat.y, cat.targetX, cat.targetY) <= 24) {
+        cat.arrived = true;
+        setPose(cat, goal === 'tree_nap' ? 'nap' : 'sit', 1.0, force);
+      } else {
+        setPose(cat, 'walk', 0.6, force);
+      }
+    } else if (goal === 'eat' || goal === 'scratch_tree' || goal === 'investigate_noise' || goal === 'inspect_cursor') {
+      if (dist(cat.x, cat.y, cat.targetX, cat.targetY) <= 22) {
+        cat.arrived = true;
+        setPose(cat, goal === 'eat' ? 'eat' : goal === 'scratch_tree' ? 'scratch' : 'inspect', 0.8, force);
+      } else {
+        setPose(cat, 'walk', 0.6, force);
+      }
     } else if (goal === 'hunt_cursor' || goal === 'play_chase') {
       setPose(cat, 'stalk', 0.75, force);
-    } else if (goal === 'watch_cursor' || goal === 'sit') {
+    } else if (goal === 'watch_cursor' || goal === 'watch_noise' || goal === 'sit') {
       setPose(cat, 'sit', 0.6, force);
     } else if (goal === 'groom' || goal === 'pet' || goal === 'flee' || goal === 'zoomies') {
       setPose(cat, goal, 0.6, force);
@@ -370,24 +472,30 @@ export function initBackgroundCats(canvas) {
     const dMouse = mouse.inside ? dist(cat.x, cat.y - 18, mouse.x, mouse.y) : 9999;
     const dOther = dist(cat.x, cat.y, other.x, other.y);
     if (cat.poseHold > 0 && cat.goal !== 'flee' && cat.goal !== 'startled') return;
+    if (cat.goal === 'hop_up' || cat.goal === 'hop_down') return;
     const isHysteresis = cat.goalElapsed < cat.minDuration;
     if (isHysteresis && cat.goal !== 'flee' && cat.goal !== 'startled') return;
 
+    const otherOnBed = dist(other.x, other.y, props.bed.x, props.bed.y) < 42;
+    const treeAvailable = cat.treeCooldown <= 0 && other.onTree === 0;
     const scores = {
-      nap: (1 - cat.energy) * (0.65 + cat.sleepBias * 0.45) - (mouse.inside && dMouse < 130 ? 0.2 : 0),
+      nap: (1 - cat.energy) * (0.62 + cat.sleepBias * 0.42) - (mouse.inside && dMouse < 130 ? 0.2 : 0),
+      eat: cat.hunger > 0.50 ? 0.52 + cat.hunger * 0.62 : 0,
+      scratch_tree: cat.onTree === 0 && cat.energy > 0.48 && cat.boredom > 0.18 ? 0.34 + cat.energy * 0.20 : 0,
+      tree_perch: treeAvailable && cat.energy > 0.46 ? (cat.id === 'biscuit' ? 0.48 : 0.30) + cat.curiosity * 0.16 : (cat.onTree > 0 ? 0.36 : 0),
+      tree_nap: (cat.onTree > 0 || treeAvailable) && cat.energy < 0.44 ? 0.50 + cat.sleepBias * 0.25 : 0,
       sit: 0.24,
-      groom: 0.26 + (cat.boredom * 0.24) + (cat.goal === 'hunt_cursor' ? 0.35 : 0),
-      wander_margin: 0.24 + cat.energy * 0.22 + cat.boredom * 0.16,
-      watch_cursor: mouse.inside && dMouse < 420 ? 0.35 + cat.curiosity * 0.32 * (1 - cat.boredom * 0.78) + (1 - cat.trust) * 0.25 : 0,
-      inspect_cursor: mouse.inside && dMouse >= 70 && dMouse < 290 && mouse.speed < 200 && cat.trust > 0.5
-        ? (0.42 + cat.curiosity * 0.48) * (1 - cat.boredom * 0.92) : 0,
-      hunt_cursor: mouse.inside && cat.hunterBias > 0.4 && dMouse > 115 && dMouse < 340 && mouse.lastMoveAge < 2.2 && mouse.speed < 440 && cat.energy > 0.46 && cat.trust > 0.45
-        ? (0.58 + cat.curiosity * 0.38) * cat.hunterBias * (1 - cat.boredom * 0.7) : 0,
-      chase_yarn: yarn.activeTimer > 0 ? (cat.id === 'biscuit' ? 0.92 : 0.45 * cat.energy) : 0,
-      social_sniff: cat.social * 0.58 * (dOther > 110 && other.goal !== 'flee' && other.goal !== 'zoomies' ? 1 : 0.25),
-      play_chase: cat.hunterBias > 0.5 && other.pose !== 'nap' && cat.energy > 0.7 && cat.social > 0.52 && dOther < 340 ? 0.58 * cat.social * cat.energy : 0,
-      cuddle_nap: other.pose === 'nap' && cat.energy < 0.48 ? 0.62 * cat.social + (1 - cat.energy) * 0.35 : 0,
-      zoomies: cat.id === 'biscuit' && cat.energy > 0.88 && cat.boredom > 0.35 ? 0.74 : 0,
+      groom: 0.26 + (cat.boredom * 0.22) + (cat.goal === 'hunt_cursor' ? 0.34 : 0),
+      wander_margin: 0.24 + cat.energy * 0.20 + cat.boredom * 0.15,
+      watch_cursor: mouse.inside && dMouse < 420 ? 0.34 + cat.curiosity * 0.32 * (1 - cat.boredom * 0.78) + (1 - cat.trust) * 0.25 : 0,
+      inspect_cursor: cat.onTree === 0 && mouse.inside && dMouse >= 70 && dMouse < 290 && mouse.speed < 200 && cat.trust > 0.5
+        ? (0.40 + cat.curiosity * 0.46) * (1 - cat.boredom * 0.92) : 0,
+      hunt_cursor: cat.onTree === 0 && mouse.inside && cat.hunterBias > 0.4 && dMouse > 115 && dMouse < 340 && mouse.lastMoveAge < 2.2 && mouse.speed < 440 && cat.energy > 0.46 && cat.trust > 0.45
+        ? (0.56 + cat.curiosity * 0.38) * cat.hunterBias * (1 - cat.boredom * 0.7) : 0,
+      social_sniff: other.onTree === 0 && cat.social * 0.56 * (dOther > 110 && other.goal !== 'flee' && other.goal !== 'zoomies' ? 1 : 0.25) || 0,
+      play_chase: cat.onTree === 0 && other.onTree === 0 && cat.hunterBias > 0.5 && other.pose !== 'nap' && cat.energy > 0.7 && cat.social > 0.52 && dOther < 340 ? 0.56 * cat.social * cat.energy : 0,
+      cuddle_nap: other.pose === 'nap' && other.onTree === 0 && cat.energy < 0.48 ? 0.58 * cat.social + (1 - cat.energy) * 0.32 : 0,
+      zoomies: cat.id === 'biscuit' && cat.energy > 0.88 && cat.boredom > 0.35 ? 0.72 : 0,
     };
 
     if (cat.goal in scores && cat.goalElapsed < cat.maxDuration) {
@@ -399,44 +507,82 @@ export function initBackgroundCats(canvas) {
       if (scores[k] > bestVal) { bestVal = scores[k]; bestGoal = k; }
     }
     if (bestGoal === cat.goal && cat.goalElapsed < cat.maxDuration) return;
-    if (bestGoal === 'nap' && cat.goal === 'nap' && cat.pose === 'nap') {
+    if ((bestGoal === 'nap' || bestGoal === 'tree_nap') && (cat.goal === 'nap' || cat.goal === 'tree_nap') && cat.pose === 'nap') {
       cat.goalElapsed = 0;
       return;
     }
 
+    const goalTarget = {};
     if (bestGoal === 'nap') {
-      const p = perches[Math.floor(Math.random() * (isDesktopLayout() ? 6 : perches.length))];
-      const cPos = clampWalkable(p.x, p.y);
-      setGoal(cat, 'nap', 6, 16, cPos);
+      const p = (!otherOnBed && (cat.id === 'miso' || Math.random() < 0.55))
+        ? { x: props.bed.x, y: props.bed.y - 4 }
+        : clampWalkable(perches[Math.floor(Math.random() * perches.length)].x, perches[Math.floor(Math.random() * perches.length)].y);
+      goalTarget.x = p.x; goalTarget.y = p.y;
     } else if (bestGoal === 'cuddle_nap') {
       const side = other.x > vw * 0.5 ? -94 : 94;
       const cPos = clampWalkable(other.x + side, other.y + 4);
-      setGoal(cat, 'cuddle_nap', 6, 15, cPos);
+      goalTarget.x = cPos.x; goalTarget.y = cPos.y;
+    } else if (bestGoal === 'eat') {
+      goalTarget.x = clamp(props.bowls.foodX - 24, 52, vw - 52);
+      goalTarget.y = clamp(props.bowls.y - 4, isDesktopLayout() ? 140 : vh - 80, vh - 20);
+    } else if (bestGoal === 'scratch_tree') {
+      goalTarget.x = props.tree.scratchSpot.x;
+      goalTarget.y = props.tree.scratchSpot.y;
+    } else if (bestGoal === 'tree_perch' || bestGoal === 'tree_nap') {
+      const lvl = (props.tree.hasTop && (Math.random() < 0.52 || cat.onTree === 2)) ? 2 : 1;
+      goalTarget.targetTree = lvl;
+      if (cat.onTree === 0) {
+        goalTarget.x = props.tree.baseSpot.x; goalTarget.y = props.tree.baseSpot.y;
+        if (dist(cat.x, cat.y, goalTarget.x, goalTarget.y) <= 22) {
+          const sp = lvl === 2 ? props.tree.topSpot : props.tree.midSpot;
+          startHop(cat, sp.x, sp.y, lvl, 'hop_up', 0.45, 0.6, { goal: bestGoal, extra: { x: sp.x, y: sp.y, targetTree: lvl } });
+          return;
+        }
+      } else {
+        const sp = lvl === 2 ? props.tree.topSpot : props.tree.midSpot;
+        goalTarget.x = sp.x; goalTarget.y = sp.y;
+        if (lvl !== cat.onTree) {
+          startHop(cat, sp.x, sp.y, lvl, bestGoal === 'tree_nap' ? 'hop_up' : 'hop_up', 0.45, 0.6, { goal: bestGoal, extra: goalTarget });
+          return;
+        }
+      }
     } else if (bestGoal === 'inspect_cursor') {
-      // Respectful inspection ring ~92px away along nearest open margin side — never 0px collision!
       const ang = Math.atan2(cat.y - mouse.y, cat.x - mouse.x);
       const ring = clampWalkable(mouse.x + Math.cos(ang) * 92, mouse.y + Math.sin(ang) * 92 + 12);
-      setGoal(cat, 'inspect_cursor', 2.4, 5.2, ring);
-    } else if (bestGoal === 'hunt_cursor' || bestGoal === 'play_chase') {
-      setGoal(cat, bestGoal, 2.2, 4.4);
-    } else if (bestGoal === 'watch_cursor') {
-      setGoal(cat, 'watch_cursor', 1.8, 4.2);
-    } else if (bestGoal === 'sit') {
-      setGoal(cat, 'sit', 2.2, 4.5);
-    } else if (bestGoal === 'chase_yarn') {
-      setGoal(cat, 'chase_yarn', 1.4, 4.5);
+      goalTarget.x = ring.x; goalTarget.y = ring.y;
     } else if (bestGoal === 'social_sniff') {
       const side = cat.x >= other.x ? 78 : -78;
-      setGoal(cat, 'social_sniff', 2.2, 4.5, clampWalkable(other.x + side, other.y));
+      const sPos = clampWalkable(other.x + side, other.y);
+      goalTarget.x = sPos.x; goalTarget.y = sPos.y;
     } else if (bestGoal === 'zoomies') {
       const p = pickSafePerch(cat.x, cat.y, 260);
-      setGoal(cat, 'zoomies', 1.4, 2.2, p);
+      goalTarget.x = p.x; goalTarget.y = p.y;
     } else if (bestGoal === 'wander_margin') {
       const p = perches[Math.floor(Math.random() * perches.length)];
-      setGoal(cat, 'wander_margin', 2.2, 5.2, clampWalkable(p.x + (Math.random() - 0.5) * 30, p.y));
-    } else {
-      setGoal(cat, 'groom', 2.5, 4.8);
+      const wPos = clampWalkable(p.x + (Math.random() - 0.5) * 30, p.y);
+      goalTarget.x = wPos.x; goalTarget.y = wPos.y;
     }
+
+    // If currently perched on the cat tree and switching to a floor goal, smoothly hop down first!
+    const isTreeGoal = bestGoal === 'tree_perch' || bestGoal === 'tree_nap' || bestGoal === 'watch_cursor' || bestGoal === 'groom' || bestGoal === 'sit';
+    if (cat.onTree > 0 && !isTreeGoal) {
+      cat.treeCooldown = 5.0;
+      startHopDown(cat, bestGoal, goalTarget);
+      return;
+    }
+
+    if (bestGoal === 'nap' || bestGoal === 'cuddle_nap') setGoal(cat, bestGoal, 6, 16, goalTarget);
+    else if (bestGoal === 'tree_nap') setGoal(cat, 'tree_nap', 6, 15, goalTarget);
+    else if (bestGoal === 'tree_perch') setGoal(cat, 'tree_perch', 4, 9, goalTarget);
+    else if (bestGoal === 'eat') setGoal(cat, 'eat', 3.5, 5.5, goalTarget);
+    else if (bestGoal === 'scratch_tree') setGoal(cat, 'scratch_tree', 2.8, 4.4, goalTarget);
+    else if (bestGoal === 'inspect_cursor') setGoal(cat, 'inspect_cursor', 2.4, 5.2, goalTarget);
+    else if (bestGoal === 'hunt_cursor' || bestGoal === 'play_chase') setGoal(cat, bestGoal, 2.2, 4.4);
+    else if (bestGoal === 'watch_cursor') setGoal(cat, 'watch_cursor', 1.8, 4.2);
+    else if (bestGoal === 'sit') setGoal(cat, 'sit', 2.2, 4.5);
+    else if (bestGoal === 'social_sniff' || bestGoal === 'wander_margin') setGoal(cat, bestGoal, 2.2, 4.8, goalTarget);
+    else if (bestGoal === 'zoomies') setGoal(cat, 'zoomies', 1.4, 2.2, goalTarget);
+    else setGoal(cat, 'groom', 2.5, 4.8);
   }
 
   function updateCat(cat, other, dt, t) {
@@ -450,9 +596,12 @@ export function initBackgroundCats(canvas) {
     }
     if (cat.poseHold > 0) cat.poseHold -= dt;
     if (cat.dirHold > 0) cat.dirHold -= dt;
-    if (cat.batCooldown > 0) cat.batCooldown -= dt;
     if (cat.petCooldown > 0) cat.petCooldown -= dt;
     if (cat.startleCooldown > 0) cat.startleCooldown -= dt;
+    if (cat.treeCooldown > 0) cat.treeCooldown -= dt;
+    if (cat.noiseGlanceTimer > 0) cat.noiseGlanceTimer -= dt;
+    cat.pomSwing *= Math.pow(0.25, dt);
+
     cat.blinkCooldown -= dt;
     if (cat.blink > 0) cat.blink -= dt;
     else if (cat.blinkCooldown <= 0) { cat.blink = 0.14; cat.blinkCooldown = 2.6 + ((Math.sin(t + cat.seed) + 1) * 1.4); }
@@ -461,6 +610,7 @@ export function initBackgroundCats(canvas) {
     // Drive updates.
     const resting = cat.pose === 'nap' || cat.pose === 'sit' || cat.pose === 'groom' || cat.pose === 'pet';
     cat.energy = clamp(cat.energy + (resting ? 0.045 : -0.055) * dt, 0.08, 1);
+    cat.hunger = clamp(cat.hunger + (cat.pose === 'eat' ? -0.22 : 0.014) * dt, 0.0, 1);
     cat.trust = clamp(cat.trust + (mouse.speed < 280 ? 0.04 : -0.02) * dt, 0.15, 1);
     cat.social = clamp(cat.social + (dist(cat.x, cat.y, other.x, other.y) > 200 ? 0.03 : -0.04) * dt, 0.1, 1);
     cat.petCharge = Math.max(0, cat.petCharge - dt * 0.32);
@@ -472,15 +622,16 @@ export function initBackgroundCats(canvas) {
       cat.boredom = Math.max(0, cat.boredom - dt * 0.08);
     }
 
-    // Immediate petting & startled transitions with hysteresis and cooldowns.
     if (cat.goal === 'startled') {
       if (cat.goalElapsed >= cat.minDuration) setGoal(cat, 'flee', 1.4, 2.8);
+    } else if (cat.goal === 'hop_up' || cat.goal === 'hop_down') {
+      // Wait for hop arc completion below.
     } else if (cat.goal === 'pet') {
       if (cat.goalElapsed >= 1.8 && cat.petCharge <= 0.22) {
         cat.petCooldown = 2.0;
         chooseGoal(cat, other);
       }
-    } else if (cat.petCharge > 0.62 && cat.petCooldown <= 0 && cat.goal !== 'flee') {
+    } else if (cat.petCharge > 0.62 && cat.petCooldown <= 0 && cat.goal !== 'flee' && cat.goal !== 'eat') {
       setGoal(cat, 'pet', 1.8, 3.0);
     } else {
       cat.evalTimer -= dt;
@@ -490,26 +641,30 @@ export function initBackgroundCats(canvas) {
       }
     }
 
-    // Gaze & ear tracking (single-owner facing: never override dir while walking/fleeing/zooming).
-    const isMovingPose = cat.pose === 'walk' || cat.pose === 'flee' || cat.pose === 'zoomies';
+    // Gaze & ear tracking (single-owner facing).
+    const isMovingPose = cat.pose === 'walk' || cat.pose === 'flee' || cat.pose === 'zoomies' || cat.pose === 'hop';
     if (cat.pose === 'nap') {
       cat.lookX = cat.lookY = cat.headTilt = 0;
+    } else if (cat.pose === 'eat' || cat.pose === 'scratch') {
+      cat.lookX = cat.dir * 0.35; cat.lookY = cat.pose === 'eat' ? 0.45 : -0.2;
+      cat.headTilt = 0;
+    } else if (cat.goal === 'watch_noise' || cat.goal === 'investigate_noise' || cat.noiseGlanceTimer > 0) {
+      const dxN = noise.x - cat.x, dyN = noise.y - (cat.y - 24), lenN = Math.hypot(dxN, dyN) || 1;
+      cat.lookX = lerp(cat.lookX, dxN / lenN, dt * 8);
+      cat.lookY = lerp(cat.lookY, dyN / lenN, dt * 8);
+      cat.headTilt = lerp(cat.headTilt, clamp((dyN / lenN) * 0.2, -0.18, 0.18), dt * 6);
+      if (!isMovingPose && Math.abs(dxN) > 28) setDir(cat, dxN >= 0 ? 1 : -1);
     } else if (scrollGlance > 0) {
       cat.lookY = lerp(cat.lookY, scrollGlanceDir * 0.7, dt * 10);
       cat.headTilt = lerp(cat.headTilt, scrollGlanceDir * 0.08, dt * 8);
-    } else if (cat.goal === 'hunt_cursor' || cat.goal === 'watch_cursor' || cat.goal === 'inspect_cursor' || cat.goal === 'pet' || cat.goal === 'play_chase') {
-      const gx = cat.goal === 'play_chase' ? other.x : mouse.x;
-      const gy = cat.goal === 'play_chase' ? other.y - 16 : mouse.y;
+    } else if (cat.goal === 'hunt_cursor' || cat.goal === 'watch_cursor' || cat.goal === 'inspect_cursor' || cat.goal === 'pet' || cat.goal === 'play_chase' || cat.goal === 'tree_perch') {
+      const gx = cat.goal === 'play_chase' ? other.x : (mouse.inside ? mouse.x : cat.x + cat.dir * 120);
+      const gy = cat.goal === 'play_chase' ? other.y - 16 : (mouse.inside ? mouse.y : cat.y - 10);
       const dxM = gx - cat.x, dyM = gy - (cat.y - 24), lenM = Math.hypot(dxM, dyM) || 1;
       cat.lookX = lerp(cat.lookX, dxM / lenM, dt * 8);
       cat.lookY = lerp(cat.lookY, dyM / lenM, dt * 8);
       cat.headTilt = lerp(cat.headTilt, clamp((dyM / lenM) * 0.2, -0.18, 0.18), dt * 6);
       if (!isMovingPose && cat.pose !== 'pounce' && Math.abs(dxM) > 28) setDir(cat, dxM >= 0 ? 1 : -1);
-    } else if (cat.goal === 'chase_yarn') {
-      const dxY = yarn.x - cat.x, dyY = yarn.y - cat.y, lenY = Math.hypot(dxY, dyY) || 1;
-      cat.lookX = lerp(cat.lookX, dxY / lenY, dt * 7);
-      cat.lookY = lerp(cat.lookY, dyY / lenY, dt * 7);
-      if (!isMovingPose && Math.abs(dxY) > 28) setDir(cat, dxY >= 0 ? 1 : -1);
     } else {
       cat.lookX = lerp(cat.lookX, cat.dir * 0.25, dt * 3);
       cat.lookY = lerp(cat.lookY, 0.05, dt * 3);
@@ -519,8 +674,24 @@ export function initBackgroundCats(canvas) {
     cat.earTwitchL = lerp(cat.earTwitchL, Math.sin(t * 1.7 + cat.seed) * 0.12, dt * 4);
     cat.earTwitchR = lerp(cat.earTwitchR, Math.cos(t * 2.1 + cat.seed) * 0.12, dt * 4);
 
-    // Execute active goal locomotion & phases.
-    if (cat.goal === 'hunt_cursor' || cat.goal === 'play_chase') {
+    // Execute goal locomotion & poses.
+    if (cat.goal === 'hop_up' || cat.goal === 'hop_down') {
+      cat.pounceT = Math.min(1, cat.pounceT + dt / 0.45);
+      const ease = smoothstep(cat.pounceT);
+      cat.x = lerp(cat.pounceStartX, cat.pounceEndX, ease);
+      cat.y = lerp(cat.pounceStartY, cat.pounceEndY, ease);
+      if (cat.pounceT >= 1) {
+        cat.onTree = cat.targetTree;
+        cat.pomSwing = 0.6;
+        if (cat.pendingGoal) {
+          const pg = cat.pendingGoal;
+          cat.pendingGoal = null;
+          setGoal(cat, pg.goal, pg.goal.includes('nap') ? 6 : 2.5, pg.goal.includes('nap') ? 15 : 5.5, pg.extra || {}, true);
+        } else {
+          setGoal(cat, 'sit', 2.5, 4.5, {}, true);
+        }
+      }
+    } else if (cat.goal === 'hunt_cursor' || cat.goal === 'play_chase') {
       const txTarget = cat.goal === 'play_chase' ? other.x : mouse.x;
       const tyTarget = cat.goal === 'play_chase' ? other.y : mouse.y;
       const dTarget = dist(cat.x, cat.y, txTarget, tyTarget);
@@ -563,28 +734,66 @@ export function initBackgroundCats(canvas) {
           cat.social = Math.max(0.15, cat.social - 0.35);
         }
       }
-    } else if (cat.goal === 'chase_yarn') {
-      const dx = yarn.x - cat.x, dy = yarn.y - cat.y, d = Math.hypot(dx, dy);
-      if (!cat.arrived && d <= 36) {
+    } else if (cat.goal === 'tree_perch' || cat.goal === 'tree_nap') {
+      if (cat.onTree === 0) {
+        const d = dist(cat.x, cat.y, props.tree.baseSpot.x, props.tree.baseSpot.y);
+        if (d > 18) {
+          setPose(cat, 'walk', 0.55);
+          const sp = cat.speed * 0.9;
+          cat.x += ((props.tree.baseSpot.x - cat.x) / d) * sp * dt;
+          cat.y += ((props.tree.baseSpot.y - cat.y) / d) * sp * dt;
+          if (Math.abs(props.tree.baseSpot.x - cat.x) > 18) setDir(cat, props.tree.baseSpot.x >= cat.x ? 1 : -1);
+          cat.walkPhase += dt * (sp * 0.1);
+        } else {
+          const lvl = cat.targetTree || 1;
+          const sp = lvl === 2 ? props.tree.topSpot : props.tree.midSpot;
+          startHop(cat, sp.x, sp.y, lvl, 'hop_up', 0.45, 0.6, { goal: cat.goal, extra: { x: sp.x, y: sp.y, targetTree: lvl } });
+        }
+      } else {
         cat.arrived = true;
-        setPose(cat, 'inspect', 0.55);
-      } else if (cat.arrived && d >= 72) {
-        cat.arrived = false;
-        setPose(cat, 'walk', 0.55);
+        setPose(cat, cat.goal === 'tree_nap' ? 'nap' : 'sit', 0.8);
       }
+    } else if (cat.goal === 'eat') {
+      const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
+      if (!cat.arrived && d <= 16) cat.arrived = true;
       if (!cat.arrived) {
         setPose(cat, 'walk', 0.55);
-        const sp = cat.speed * 1.15;
-        cat.x = clamp(cat.x + (dx / d) * sp * dt, 52, vw - 52);
-        cat.y = clamp(cat.y + (dy / d) * sp * dt, isDesktopLayout() ? 140 : vh - 86, vh - 24);
-        if (Math.abs(dx) > 18) setDir(cat, dx >= 0 ? 1 : -1);
+        const sp = cat.speed * 0.88 * smoothstep(d / 24);
+        cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
+        cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
+        if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
         cat.walkPhase += dt * (sp * 0.1);
       } else {
-        setPose(cat, 'inspect', 0.55);
-        if (cat.batCooldown <= 0 && Math.hypot(yarn.vx, yarn.vy) < 40 && yarn.activeTimer > 0.4) {
-          yarn.vx = cat.dir * 160; yarn.vy = (Math.random() - 0.5) * 90;
-          cat.batCooldown = 1.0;
-        }
+        setDir(cat, 1, true);
+        setPose(cat, 'eat', 1.8);
+        if (cat.hunger < 0.05) setGoal(cat, 'groom', 2.0, 3.2);
+      }
+    } else if (cat.goal === 'scratch_tree') {
+      const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
+      if (!cat.arrived && d <= 16) cat.arrived = true;
+      if (!cat.arrived) {
+        setPose(cat, 'walk', 0.55);
+        const sp = cat.speed * 0.9 * smoothstep(d / 24);
+        cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
+        cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
+        if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
+        cat.walkPhase += dt * (sp * 0.1);
+      } else {
+        setDir(cat, 1, true);
+        setPose(cat, 'scratch', 1.6);
+      }
+    } else if (cat.goal === 'investigate_noise') {
+      const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
+      if (!cat.arrived && d <= 18) cat.arrived = true;
+      if (!cat.arrived) {
+        setPose(cat, 'walk', 0.55);
+        const sp = cat.speed * 0.95 * smoothstep(d / 26);
+        cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
+        cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
+        if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
+        cat.walkPhase += dt * (sp * 0.1);
+      } else {
+        setPose(cat, 'inspect', 0.8);
       }
     } else if (cat.goal === 'inspect_cursor') {
       const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
@@ -652,7 +861,6 @@ export function initBackgroundCats(canvas) {
       }
     }
 
-    // Readability dimming when crossing behind the central .wrap text column.
     const behindText =
       cat.x > wrapRect.left - 14 &&
       cat.x < wrapRect.right + 14 &&
@@ -671,26 +879,16 @@ export function initBackgroundCats(canvas) {
       mouse.speed = Math.hypot(mouse.vx, mouse.vy);
     }
     if (scrollGlance > 0) scrollGlance = Math.max(0, scrollGlance - dt);
-    if (yarn.activeTimer > 0) yarn.activeTimer = Math.max(0, yarn.activeTimer - dt);
-    yarn.scale = isDesktopLayout() ? 1.0 : 0.82;
+    if (noise.timer > 0) noise.timer = Math.max(0, noise.timer - dt);
 
-    if (Math.hypot(yarn.vx, yarn.vy) > 1.5) {
-      yarn.x += yarn.vx * dt; yarn.y += yarn.vy * dt; yarn.rot += yarn.vx * dt * 0.085;
-      yarn.vx *= Math.pow(0.22, dt); yarn.vy *= Math.pow(0.22, dt);
-      const minY = isDesktopLayout() ? 140 : vh - 86;
-      if (yarn.x < 46 || yarn.x > vw - 46) { yarn.x = clamp(yarn.x, 46, vw - 46); yarn.vx *= -0.7; }
-      if (yarn.y < minY || yarn.y > vh - 22) { yarn.y = clamp(yarn.y, minY, vh - 22); yarn.vy *= -0.7; }
-    }
-
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      ripples[i].r += dt * 40; ripples[i].alpha -= dt * 1.15;
-      if (ripples[i].alpha <= 0) ripples.splice(i, 1);
+    for (let i = noiseWaves.length - 1; i >= 0; i--) {
+      noiseWaves[i].age += dt;
+      if (noiseWaves[i].age >= noiseWaves[i].dur) noiseWaves.splice(i, 1);
     }
 
     updateCat(miso, biscuit, dt, t);
     updateCat(biscuit, miso, dt, t);
 
-    // Prevent cat-to-cat clipping only when both cats are actively walking.
     const dx = biscuit.x - miso.x, dy = biscuit.y - miso.y, d = Math.hypot(dx, dy);
     const mMoving = (miso.pose === 'walk' || miso.pose === 'flee' || miso.pose === 'zoomies') && !miso.arrived;
     const bMoving = (biscuit.pose === 'walk' || biscuit.pose === 'flee' || biscuit.pose === 'zoomies') && !biscuit.arrived;
@@ -701,6 +899,86 @@ export function initBackgroundCats(canvas) {
     }
   }
 
+  function drawProps(pal, t) {
+    const s = props.scale;
+    const propAlpha = (px, py) => {
+      const behind = px > wrapRect.left - 18 && px < wrapRect.right + 18 && py > wrapRect.top + 8 && py < wrapRect.bottom - 8;
+      return behind ? (isDesktopLayout() ? 0.34 : 0.44) : 0.82;
+    };
+
+    // 1. Cozy round bed cushion.
+    ctx.save();
+    ctx.globalAlpha = propAlpha(props.bed.x, props.bed.y);
+    inkBlob(ctx, props.bed.x, props.bed.y, 44 * s, 15 * s, { seed: 21, amp: 0.55, width: 1.45, color: pal.prop, fill: pal.bg });
+    inkBlob(ctx, props.bed.x, props.bed.y - 1.5 * s, 31 * s, 8.5 * s, { seed: 22, amp: 0.4, width: 1.05, color: pal.propFaint });
+    inkStroke(ctx, [['M', props.bed.x - 16 * s, props.bed.y - 1 * s], ['Q', props.bed.x, props.bed.y + 3 * s, props.bed.x + 16 * s, props.bed.y - 1 * s]], {
+      seed: 23, amp: 0.3, width: 0.95, color: pal.propFaint,
+    });
+    ctx.restore();
+
+    // 2. Food & water bowls.
+    ctx.save();
+    ctx.globalAlpha = propAlpha(props.bowls.x, props.bowls.y);
+    for (const [bx, isFood] of [[props.bowls.foodX, true], [props.bowls.waterX, false]]) {
+      const by = props.bowls.y;
+      inkStroke(ctx, [
+        ['M', bx - 13 * s, by], ['L', bx - 10 * s, by + 9 * s],
+        ['Q', bx, by + 12 * s, bx + 10 * s, by + 9 * s], ['L', bx + 13 * s, by],
+      ], { seed: isFood ? 31 : 35, amp: 0.3, width: 1.35, color: pal.prop, fill: pal.bg });
+      inkBlob(ctx, bx, by, 13 * s, 4.5 * s, { seed: isFood ? 32 : 36, amp: 0.25, width: 1.35, color: pal.prop, fill: pal.bg });
+      if (isFood) {
+        for (const ox of [-4, 0, 4]) {
+          inkBlob(ctx, bx + ox * s, by - 1 * s, 2.1 * s, 1.5 * s, { seed: 40 + ox, amp: 0.15, width: 1.0, color: pal.prop });
+        }
+      } else {
+        inkStroke(ctx, [['M', bx - 7 * s, by + 0.5], ['Q', bx, by + 2.2 * s, bx + 7 * s, by + 0.5]], {
+          seed: 47, amp: 0.2, width: 0.95, color: pal.propFaint,
+        });
+      }
+    }
+    ctx.restore();
+
+    // 3. Minimalist cat tree (scratching post, rounded platforms, & dangling pom-pom).
+    const tr = props.tree;
+    ctx.save();
+    ctx.globalAlpha = propAlpha(tr.x, tr.baseY);
+    // Rounded base plinth
+    inkBlob(ctx, tr.x, tr.baseY, 44 * s, 9 * s, { seed: 51, amp: 0.45, width: 1.4, color: pal.prop, fill: pal.bg });
+    // Main scratching post -> mid platform (separate left/right strokes so traceSmooth never bridges 'M').
+    inkStroke(ctx, [['M', tr.x - 16 * s, tr.baseY - 4 * s], ['L', tr.x - 16 * s, tr.midY + 4]], {
+      seed: 52, amp: 0.35, width: 1.35, color: pal.prop,
+    });
+    inkStroke(ctx, [['M', tr.x - 4 * s, tr.baseY - 4 * s], ['L', tr.x - 4 * s, tr.midY + 4]], {
+      seed: 53, amp: 0.35, width: 1.35, color: pal.prop,
+    });
+    // Subtle sisal rope ticks along post
+    const postTop = tr.midY + 12, postBot = tr.baseY - 10;
+    for (let y = postTop; y < postBot; y += 11) {
+      inkStroke(ctx, [['M', tr.x - 16 * s, y], ['Q', tr.x - 10 * s, y + 2, tr.x - 4 * s, y]], {
+        seed: 60 + Math.round(y), amp: 0.2, width: 0.9, color: pal.propFaint,
+      });
+    }
+    // Mid platform cushion
+    inkBlob(ctx, tr.midX, tr.midY, 34 * s, 8 * s, { seed: 54, amp: 0.4, width: 1.4, color: pal.prop, fill: pal.bg });
+
+    if (tr.hasTop) {
+      // Secondary post -> top platform (separate strokes, no mid-path 'M').
+      inkStroke(ctx, [['M', tr.x + 10 * s, tr.midY - 2], ['L', tr.x + 10 * s, tr.topY + 4]], {
+        seed: 55, amp: 0.35, width: 1.35, color: pal.prop,
+      });
+      inkStroke(ctx, [['M', tr.x + 22 * s, tr.midY - 2], ['L', tr.x + 22 * s, tr.topY + 4]], {
+        seed: 59, amp: 0.35, width: 1.35, color: pal.prop,
+      });
+      inkBlob(ctx, tr.topX, tr.topY, 33 * s, 8 * s, { seed: 56, amp: 0.4, width: 1.4, color: pal.prop, fill: pal.bg });
+      // Cute dangling soft pom-pom under top shelf
+      const sw = (Math.sin(t * 2.2) * 2.5 + Math.sin(t * 7.5) * 8 * (miso.pomSwing + biscuit.pomSwing)) * s;
+      const ax = tr.topX - 18 * s, ay = tr.topY + 7 * s;
+      inkStroke(ctx, [['M', ax, ay], ['Q', ax + sw * 0.5, ay + 12 * s, ax + sw, ay + 24 * s]], { seed: 57, amp: 0.2, width: 1.0, color: pal.propFaint });
+      inkBlob(ctx, ax + sw, ay + 27 * s, 4.5 * s, 4.5 * s, { seed: 58, amp: 0.3, width: 1.25, color: pal.prop, fill: pal.bg });
+    }
+    ctx.restore();
+  }
+
   function render(t) {
     syncTheme();
     const pal = PALETTES[theme];
@@ -708,42 +986,56 @@ export function initBackgroundCats(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
 
-    for (const rp of ripples) {
-      ctx.save();
-      ctx.globalAlpha = clamp(rp.alpha, 0, 1);
-      inkBlob(ctx, rp.x, rp.y, rp.r, rp.r * 0.45, { seed: Math.round(rp.x + rp.y), amp: 0.38, width: 1.2, color: pal.soft });
-      ctx.restore();
+    // Draw room props gently behind cats.
+    drawProps(pal, t);
+
+    // Draw expanding sound-wave noise stimuli on click.
+    for (const w of noiseWaves) {
+      const p = w.age / w.dur;
+      const al = (1 - p) * 0.58;
+      for (const offset of [0, 14, 26]) {
+        const rad = p * 56 - offset;
+        if (rad <= 2) continue;
+        ctx.save();
+        ctx.globalAlpha = al * (1 - offset / 42);
+        inkBlob(ctx, w.x, w.y, rad, rad * 0.52, { seed: Math.round(w.x + offset), amp: 0.32, width: 1.25, color: pal.ink });
+        ctx.restore();
+      }
+      // Subtle acoustic wave ticks `(( ))`
+      if (p < 0.7) {
+        const spread = 12 + p * 22;
+        ctx.save();
+        ctx.globalAlpha = al * 0.9;
+        inkStroke(ctx, [['M', w.x - spread, w.y - 7], ['Q', w.x - spread - 4, w.y, w.x - spread, w.y + 7]], { seed: 91, amp: 0.2, width: 1.2, color: pal.ink });
+        inkStroke(ctx, [['M', w.x + spread, w.y - 7], ['Q', w.x + spread + 4, w.y, w.x + spread, w.y + 7]], { seed: 92, amp: 0.2, width: 1.2, color: pal.ink });
+        ctx.restore();
+      }
     }
 
-    const items = [{ kind: 'yarn', y: yarn.y }, { kind: 'cat', cat: miso, y: miso.y }, { kind: 'cat', cat: biscuit, y: biscuit.y }];
+    const items = [
+      { cat: miso, y: miso.onTree > 0 ? props.tree.baseY + 200 : miso.y },
+      { cat: biscuit, y: biscuit.onTree > 0 ? props.tree.baseY + 200 : biscuit.y },
+    ];
     items.sort((a, b) => a.y - b.y);
 
     for (const item of items) {
-      if (item.kind === 'yarn') {
-        const yBehind = yarn.x > wrapRect.left && yarn.x < wrapRect.right && yarn.y < wrapRect.bottom;
-        ctx.save();
-        ctx.globalAlpha = yBehind ? 0.3 : 0.78;
-        drawYarn(ctx, yarn, pal);
-        ctx.restore();
-      } else {
-        const c = item.cat;
-        ctx.save();
-        ctx.globalAlpha = c.renderAlpha;
-        catRenderer.drawCat(ctx, c, pal, c.animFrame / 14, theme);
+      const c = item.cat;
+      ctx.save();
+      ctx.globalAlpha = c.renderAlpha;
+      catRenderer.drawCat(ctx, c, pal, c.animFrame / 14, theme);
 
-        if (c.markTimer > 0 && c.mark) {
-          ctx.globalAlpha = c.renderAlpha * clamp(c.markTimer * 1.4, 0, 1);
-          const mx = c.x + c.dir * 8, my = c.y - 66 * c.scale;
-          if (c.mark === '!') {
-            inkStroke(ctx, [['M', mx, my - 10], ['L', mx, my - 2]], { seed: 401, amp: 0.25, width: 1.9, color: pal.ink });
-            inkBlob(ctx, mx, my + 2.5, 1.3, 1.3, { seed: 402, amp: 0.1, width: 1, color: pal.ink, fill: pal.ink });
-          } else {
-            inkStroke(ctx, [['M', mx - 3, my - 9], ['C', mx - 3, my - 14, mx + 4, my - 14, mx + 3, my - 8], ['Q', mx, my - 5, mx, my - 2]], { seed: 403, amp: 0.25, width: 1.8, color: pal.ink });
-            inkBlob(ctx, mx, my + 2.5, 1.2, 1.2, { seed: 404, amp: 0.1, width: 1, color: pal.ink, fill: pal.ink });
-          }
+      if (c.markTimer > 0 && c.mark) {
+        ctx.globalAlpha = c.renderAlpha * clamp(c.markTimer * 1.4, 0, 1);
+        const mx = c.x + c.dir * 8, my = c.y - 68 * c.scale;
+        if (c.mark === '!') {
+          inkStroke(ctx, [['M', mx, my - 10], ['L', mx, my - 2]], { seed: 401, amp: 0.25, width: 1.9, color: pal.ink });
+          inkBlob(ctx, mx, my + 2.5, 1.3, 1.3, { seed: 402, amp: 0.1, width: 1, color: pal.ink, fill: pal.ink });
+        } else {
+          inkStroke(ctx, [['M', mx - 3, my - 9], ['C', mx - 3, my - 14, mx + 4, my - 14, mx + 3, my - 8], ['Q', mx, my - 5, mx, my - 2]], { seed: 403, amp: 0.25, width: 1.8, color: pal.ink });
+          inkBlob(ctx, mx, my + 2.5, 1.2, 1.2, { seed: 404, amp: 0.1, width: 1, color: pal.ink, fill: pal.ink });
         }
-        ctx.restore();
       }
+      ctx.restore();
     }
     ctx.restore();
   }
