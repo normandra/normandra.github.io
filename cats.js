@@ -330,11 +330,12 @@ export function initBackgroundCats(canvas) {
       walkPhase: cfg.seed, blink: 0, blinkCooldown: 2.5 + (cfg.seed % 3),
       lookX: 0, lookY: 0, headTilt: 0, earTwitchL: 0, earTwitchR: 0,
       goal: cfg.initialGoal, pose: cfg.initialPose,
-      goalElapsed: 0, minDuration: 4, maxDuration: 18, phaseTimer: 0,
+      goalElapsed: 0, minDuration: cfg.id === 'biscuit' ? 1.8 : 4, maxDuration: cfg.id === 'biscuit' ? 3.2 : 10, phaseTimer: 0,
       animAccum: 0, animFrame: cfg.seed % 10,
       poseHold: 0, dirHold: 0, arrived: cfg.initialArrived || false,
       petCooldown: 0, startleCooldown: 0, treeCooldown: 0,
-      mischiefCooldown: cfg.id === 'biscuit' ? 4.5 : 14.0,
+      mischiefCooldown: cfg.id === 'biscuit' ? 1.8 : 8.5,
+      nextMischief: cfg.id === 'biscuit' ? 'steal_word' : 'bat_component',
       onTree: cfg.initialTree || 0, targetTree: 0, pendingGoal: null,
       carriedWord: null, targetWordEl: null, playWordRef: null,
       targetCompEl: null, targetCompAction: '', compBatted: false, carryPhase: 0,
@@ -645,7 +646,7 @@ export function initBackgroundCats(canvas) {
           actor.mark = '?'; actor.markTimer = 0.85;
           const extra = { targetWordEl: wordEl, x: tx, y: ty };
           if (actor.onTree > 0) startHopDown(actor, 'steal_word', extra);
-          else setGoal(actor, 'steal_word', 2.8, 7.5, extra, true);
+          else setGoal(actor, 'steal_word', 9.0, 16.0, extra, true);
           return;
         }
       }
@@ -768,9 +769,6 @@ export function initBackgroundCats(canvas) {
     cat.targetCompAction = extra.targetCompAction !== undefined ? extra.targetCompAction : '';
     cat.compBatted = false;
     cat.carryPhase = 0;
-    if (goal === 'steal_word' || goal === 'bat_component') {
-      cat.mischiefCooldown = cat.id === 'biscuit' ? 9.0 : 16.0;
-    }
     if (extra.x !== undefined) cat.targetX = extra.x;
     if (extra.y !== undefined) cat.targetY = extra.y;
     if (extra.targetTree !== undefined) cat.targetTree = extra.targetTree;
@@ -815,6 +813,7 @@ export function initBackgroundCats(canvas) {
     if (cat.poseHold > 0 && cat.goal !== 'flee' && cat.goal !== 'startled') return;
     if (cat.goal === 'hop_up' || cat.goal === 'hop_down') return;
     if (cat.carriedWord) return;
+    if ((cat.goal === 'steal_word' || cat.goal === 'bat_component' || cat.goal === 'play_word') && cat.goalElapsed < cat.maxDuration) return;
     const isHysteresis = cat.goalElapsed < cat.minDuration;
     if (isHysteresis && cat.goal !== 'flee' && cat.goal !== 'startled') return;
 
@@ -837,11 +836,11 @@ export function initBackgroundCats(canvas) {
         ? (0.40 + cat.curiosity * 0.46) * (1 - cat.boredom * 0.92) : 0,
       hunt_cursor: cat.onTree === 0 && mouse.inside && cat.hunterBias > 0.4 && dMouse > 115 && dMouse < 340 && mouse.lastMoveAge < 2.2 && mouse.speed < 440 && cat.energy > 0.46 && cat.trust > 0.45
         ? (0.56 + cat.curiosity * 0.38) * cat.hunterBias * (1 - cat.boredom * 0.7) : 0,
-      play_word: looseWord && !cat.carriedWord ? 0.66 + cat.curiosity * 0.24 : 0,
-      steal_word: canMischief && !cat.carriedWord && stolenWords.length < 2 && cat.energy > 0.42 && wordSpans.length > 0
-        ? (cat.id === 'biscuit' ? 0.49 : 0.28) + cat.curiosity * 0.22 + cat.boredom * 0.26 : 0,
-      bat_component: canMischief && !cat.carriedWord && cat.energy > 0.44
-        ? (cat.id === 'biscuit' ? 0.41 : 0.26) + cat.boredom * 0.28 + cat.curiosity * 0.14 : 0,
+      play_word: looseWord && !cat.carriedWord ? 0.92 : 0,
+      steal_word: canMischief && !cat.carriedWord && stolenWords.length < 2 && wordSpans.length > 0 && cat.energy > 0.34
+        ? (cat.nextMischief === 'steal_word' ? 0.92 : 0.72) + cat.curiosity * 0.12 : 0,
+      bat_component: canMischief && !cat.carriedWord && cat.energy > 0.34
+        ? (cat.nextMischief === 'bat_component' ? 0.92 : 0.72) + cat.curiosity * 0.12 : 0,
       social_sniff: other.onTree === 0 && cat.social * 0.56 * (dOther > 110 && other.goal !== 'flee' && other.goal !== 'zoomies' ? 1 : 0.25) || 0,
       play_chase: cat.onTree === 0 && other.onTree === 0 && cat.hunterBias > 0.5 && other.pose !== 'nap' && cat.energy > 0.7 && cat.social > 0.52 && dOther < 340 ? 0.56 * cat.social * cat.energy : 0,
       cuddle_nap: other.pose === 'nap' && other.onTree === 0 && cat.energy < 0.48 ? 0.58 * cat.social + (1 - cat.energy) * 0.32 : 0,
@@ -951,9 +950,9 @@ export function initBackgroundCats(canvas) {
     else if (bestGoal === 'tree_perch') setGoal(cat, 'tree_perch', 4, 9, goalTarget);
     else if (bestGoal === 'eat') setGoal(cat, 'eat', 3.5, 5.5, goalTarget);
     else if (bestGoal === 'scratch_tree') setGoal(cat, 'scratch_tree', 2.8, 4.4, goalTarget);
-    else if (bestGoal === 'steal_word') setGoal(cat, 'steal_word', 2.8, 7.5, goalTarget);
-    else if (bestGoal === 'play_word') setGoal(cat, 'play_word', 2.8, 5.8, goalTarget);
-    else if (bestGoal === 'bat_component') setGoal(cat, 'bat_component', 2.6, 5.5, goalTarget);
+    else if (bestGoal === 'steal_word') setGoal(cat, 'steal_word', 9.0, 16.0, goalTarget);
+    else if (bestGoal === 'play_word') setGoal(cat, 'play_word', 3.5, 7.5, goalTarget);
+    else if (bestGoal === 'bat_component') setGoal(cat, 'bat_component', 8.5, 14.0, goalTarget);
     else if (bestGoal === 'inspect_cursor') setGoal(cat, 'inspect_cursor', 2.4, 5.2, goalTarget);
     else if (bestGoal === 'hunt_cursor' || bestGoal === 'play_chase') setGoal(cat, bestGoal, 2.2, 4.4);
     else if (bestGoal === 'watch_cursor') setGoal(cat, 'watch_cursor', 1.8, 4.2);
@@ -1065,7 +1064,9 @@ export function initBackgroundCats(canvas) {
         if (cat.pendingGoal) {
           const pg = cat.pendingGoal;
           cat.pendingGoal = null;
-          setGoal(cat, pg.goal, pg.goal.includes('nap') ? 6 : 2.5, pg.goal.includes('nap') ? 15 : 5.5, pg.extra || {}, true);
+          const durMin = pg.goal === 'steal_word' ? 9.0 : pg.goal === 'bat_component' ? 8.5 : pg.goal === 'play_word' ? 3.5 : pg.goal.includes('nap') ? 6 : 2.5;
+          const durMax = pg.goal === 'steal_word' ? 16.0 : pg.goal === 'bat_component' ? 14.0 : pg.goal === 'play_word' ? 7.5 : pg.goal.includes('nap') ? 15 : 5.5;
+          setGoal(cat, pg.goal, durMin, durMax, pg.extra || {}, true);
         } else {
           setGoal(cat, 'sit', 2.5, 4.5, {}, true);
         }
@@ -1211,6 +1212,8 @@ export function initBackgroundCats(canvas) {
       if (!cat.carriedWord) {
         const wEl = cat.targetWordEl;
         if (!wEl || !wEl.isConnected || wEl.classList.contains('is-stolen')) {
+          cat.mischiefCooldown = 3.0;
+          cat.nextMischief = 'bat_component';
           setGoal(cat, 'sit', 1.6, 3.0);
         } else {
           const r = wEl.getBoundingClientRect();
@@ -1225,7 +1228,7 @@ export function initBackgroundCats(canvas) {
             setPose(cat, 'reach', 0.42, true);
           } else if (!cat.arrived) {
             setPose(cat, 'walk', 0.55);
-            const sp = cat.speed * 1.15 * smoothstep(d / 24);
+            const sp = cat.speed * 1.48 * smoothstep(d / 20);
             cat.x += ((pt.x - cat.x) / d) * sp * dt;
             cat.y += ((pt.y - cat.y) / d) * sp * dt;
             if (Math.abs(pt.x - cat.x) > 16) setDir(cat, pt.x >= cat.x ? 1 : -1);
@@ -1233,6 +1236,8 @@ export function initBackgroundCats(canvas) {
           } else if (cat.phaseTimer >= 0.38) {
             const stolen = stealWordNow(cat, wEl);
             if (!stolen) {
+              cat.mischiefCooldown = 3.0;
+              cat.nextMischief = 'bat_component';
               setGoal(cat, 'sit', 1.6, 3.0);
             } else {
               const marginDrop = isDesktopLayout()
@@ -1253,12 +1258,14 @@ export function initBackgroundCats(canvas) {
         cat.headTilt = -0.14 * cat.dir;
         const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
         if (d <= 22 || cat.goalElapsed >= cat.maxDuration - 0.5) {
+          cat.mischiefCooldown = cat.id === 'biscuit' ? 5.5 : 9.0;
+          cat.nextMischief = 'bat_component';
           const w = dropCarriedWord(cat, cat.dir * (65 + Math.random() * 55), -155);
-          if (w) setGoal(cat, 'play_word', 2.8, 5.8, { playWordRef: w }, true);
+          if (w) setGoal(cat, 'play_word', 3.5, 7.5, { playWordRef: w }, true);
           else setGoal(cat, 'sit', 1.8, 3.2);
         } else {
           setPose(cat, 'walk', 0.55);
-          const sp = cat.speed * 1.1;
+          const sp = cat.speed * 1.48;
           cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
           cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
           if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
@@ -1280,7 +1287,7 @@ export function initBackgroundCats(canvas) {
           setPose(cat, 'reach', 0.55, true);
         } else {
           setPose(cat, 'walk', 0.55);
-          const sp = cat.speed * 1.15;
+          const sp = cat.speed * 1.48;
           cat.x += ((pt.x - cat.x) / d) * sp * dt;
           cat.y += ((pt.y - cat.y) / d) * sp * dt;
           if (Math.abs(pt.x - cat.x) > 18) setDir(cat, pt.x >= cat.x ? 1 : -1);
@@ -1309,6 +1316,8 @@ export function initBackgroundCats(canvas) {
     } else if (cat.goal === 'bat_component') {
       const el = cat.targetCompEl;
       if (!el || !el.isConnected) {
+        cat.mischiefCooldown = 3.0;
+        cat.nextMischief = 'steal_word';
         setGoal(cat, 'sit', 1.6, 3.0);
       } else {
         const r = el.getBoundingClientRect();
@@ -1323,7 +1332,7 @@ export function initBackgroundCats(canvas) {
           setPose(cat, 'reach', 0.55, true);
         } else if (!cat.arrived) {
           setPose(cat, 'walk', 0.55);
-          const sp = cat.speed * 1.05 * smoothstep(d / 24);
+          const sp = cat.speed * 1.48 * smoothstep(d / 20);
           cat.x += ((pt.x - cat.x) / d) * sp * dt;
           cat.y += ((pt.y - cat.y) / d) * sp * dt;
           if (Math.abs(pt.x - cat.x) > 16) setDir(cat, pt.x >= cat.x ? 1 : -1);
@@ -1331,6 +1340,8 @@ export function initBackgroundCats(canvas) {
         } else {
           if (!cat.compBatted && cat.phaseTimer >= 0.36) {
             cat.compBatted = true;
+            cat.mischiefCooldown = cat.id === 'biscuit' ? 5.5 : 9.0;
+            cat.nextMischief = 'steal_word';
             applyComponentBat(el, cat.targetCompAction || 'knock', cat);
           }
           if (cat.compBatted && cat.goal === 'bat_component' && cat.phaseTimer >= 1.1) {
