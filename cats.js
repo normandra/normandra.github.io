@@ -1,5 +1,5 @@
 // Full-viewport @ferk248 Callipeg-inspired 2D animation simulation of Biscuit & Miso with storyboard margin props & click-noise AI.
-import { createCatRenderer } from './catart.js';
+import { createCatRenderer } from './catart.js?v=13';
 
 const PALETTES = {
   light: {
@@ -318,8 +318,15 @@ export function initBackgroundCats(canvas) {
     }
   }
 
+  const isOnHeist = (c) => c.goal === 'steal_word' || c.goal === 'bat_component' || c.goal === 'play_word' || !!c.carriedWord;
   const noiseWaves = [];
+  const heistSparks = [];
   const noise = { x: vw * 0.5, y: vh * 0.5, timer: 0, seq: 0 };
+  let heistCount = 0;
+
+  function spawnHeistSparks(x, y) {
+    heistSparks.push({ x, y, age: 0, dur: 0.48 });
+  }
 
   function makeCat(cfg) {
     const scale = isDesktopLayout() ? 1.0 : 0.8;
@@ -330,11 +337,11 @@ export function initBackgroundCats(canvas) {
       walkPhase: cfg.seed, blink: 0, blinkCooldown: 2.5 + (cfg.seed % 3),
       lookX: 0, lookY: 0, headTilt: 0, earTwitchL: 0, earTwitchR: 0,
       goal: cfg.initialGoal, pose: cfg.initialPose,
-      goalElapsed: 0, minDuration: cfg.id === 'biscuit' ? 1.8 : 4, maxDuration: cfg.id === 'biscuit' ? 3.2 : 10, phaseTimer: 0,
+      goalElapsed: 0, minDuration: cfg.id === 'biscuit' ? 0.9 : 4, maxDuration: cfg.id === 'biscuit' ? 1.3 : 10, phaseTimer: 0,
       animAccum: 0, animFrame: cfg.seed % 10,
       poseHold: 0, dirHold: 0, arrived: cfg.initialArrived || false,
       petCooldown: 0, startleCooldown: 0, treeCooldown: 0,
-      mischiefCooldown: cfg.id === 'biscuit' ? 1.8 : 8.5,
+      mischiefCooldown: cfg.id === 'biscuit' ? 0.8 : 7.5,
       nextMischief: cfg.id === 'biscuit' ? 'steal_word' : 'bat_component',
       onTree: cfg.initialTree || 0, targetTree: 0, pendingGoal: null,
       carriedWord: null, targetWordEl: null, playWordRef: null,
@@ -405,6 +412,7 @@ export function initBackgroundCats(canvas) {
     if (mouse.speed > 40) mouse.lastMoveAge = 0;
 
     for (const c of cats) {
+      if (isOnHeist(c)) continue;
       const d = dist(c.x, c.y - 20 * c.scale, nx, ny);
       if (d < 54 && mouse.speed >= 18 && mouse.speed <= 270) {
         c.petCharge = clamp(c.petCharge + 0.14, 0, 1.3);
@@ -479,6 +487,8 @@ export function initBackgroundCats(canvas) {
     };
     stolenWords.push(w);
     cat.carriedWord = w;
+    heistCount += 1;
+    spawnHeistSparks(r.left + r.width * 0.5, r.top + r.height * 0.5);
     return w;
   }
 
@@ -514,12 +524,18 @@ export function initBackgroundCats(canvas) {
   function pickWordTarget(nearX = null, nearY = null) {
     if (!hasDom || !wordSpans.length) return null;
     const avail = [];
+    const heroAvail = [];
     for (const el of wordSpans) {
       if (!el.isConnected || el.classList.contains('is-stolen')) continue;
       const r = el.getBoundingClientRect();
       if (r.width > 12 && r.height > 8 && r.top >= 40 && r.bottom <= vh - 36 && r.left >= 28 && r.right <= vw - 28) {
-        avail.push({ el, rect: r });
+        const entry = { el, rect: r };
+        avail.push(entry);
+        if (el.closest && el.closest('.hero')) heroAvail.push(entry);
       }
+    }
+    if (heroAvail.length > 0 && (heistCount === 0 || Math.random() < 0.72)) {
+      return heroAvail[Math.floor(Math.random() * heroAvail.length)];
     }
     if (!avail.length) return null;
     if (nearX !== null && nearY !== null) {
@@ -539,8 +555,13 @@ export function initBackgroundCats(canvas) {
         candidates.push({ el, action, rect: r });
       }
     };
-    document.querySelectorAll('.tone-btn:not(.is-active)').forEach((el) => addCandidate(el, 'click'));
-    addCandidate(document.querySelector('#status-btn'), 'click');
+    document.querySelectorAll('.tone-btn:not(.is-active)').forEach((el) => {
+      addCandidate(el, 'click');
+      addCandidate(el, 'click');
+    });
+    const statusBtn = document.querySelector('#status-btn');
+    addCandidate(statusBtn, 'click');
+    addCandidate(statusBtn, 'click');
     document.querySelectorAll('.ul-link, .brand, .career-org').forEach((el) => addCandidate(el, 'knock'));
     const themeBtn = document.querySelector('#theme-btn');
     if (themeBtn) {
@@ -556,6 +577,8 @@ export function initBackgroundCats(canvas) {
   function applyComponentBat(el, action, cat) {
     if (!hasDom || !el || !el.isConnected) return;
     lastBattedEl = el;
+    const br = el.getBoundingClientRect();
+    spawnHeistSparks(br.left + br.width * 0.5, br.top + br.height * 0.5);
     el.style.setProperty('--bat-rot', `${cat.dir * 8}deg`);
     el.classList.remove('cat-batted');
     void el.offsetWidth;
@@ -656,6 +679,7 @@ export function initBackgroundCats(canvas) {
     noise.x = ptX; noise.y = ptY; noise.timer = 4.6; noise.seq += 1;
 
     for (const c of cats) {
+      if (isOnHeist(c)) continue;
       const dNoise = dist(c.x, c.y - 16 * c.scale, ptX, ptY);
       c.boredom = Math.max(0, c.boredom - 0.35);
 
@@ -1009,7 +1033,7 @@ export function initBackgroundCats(canvas) {
         cat.petCooldown = 2.0;
         chooseGoal(cat, other);
       }
-    } else if (cat.petCharge > 0.62 && cat.petCooldown <= 0 && cat.goal !== 'flee' && cat.goal !== 'eat') {
+    } else if (cat.petCharge > 0.62 && cat.petCooldown <= 0 && cat.goal !== 'flee' && cat.goal !== 'eat' && !isOnHeist(cat)) {
       setGoal(cat, 'pet', 1.8, 3.0);
     } else {
       cat.evalTimer -= dt;
@@ -1228,7 +1252,7 @@ export function initBackgroundCats(canvas) {
             setPose(cat, 'reach', 0.42, true);
           } else if (!cat.arrived) {
             setPose(cat, 'walk', 0.55);
-            const sp = cat.speed * 1.48 * smoothstep(d / 20);
+            const sp = cat.speed * 1.95 * smoothstep(d / 20);
             cat.x += ((pt.x - cat.x) / d) * sp * dt;
             cat.y += ((pt.y - cat.y) / d) * sp * dt;
             if (Math.abs(pt.x - cat.x) > 16) setDir(cat, pt.x >= cat.x ? 1 : -1);
@@ -1265,7 +1289,7 @@ export function initBackgroundCats(canvas) {
           else setGoal(cat, 'sit', 1.8, 3.2);
         } else {
           setPose(cat, 'walk', 0.55);
-          const sp = cat.speed * 1.48;
+          const sp = cat.speed * 1.95;
           cat.x += ((cat.targetX - cat.x) / d) * sp * dt;
           cat.y += ((cat.targetY - cat.y) / d) * sp * dt;
           if (Math.abs(cat.targetX - cat.x) > 18) setDir(cat, cat.targetX >= cat.x ? 1 : -1);
@@ -1287,7 +1311,7 @@ export function initBackgroundCats(canvas) {
           setPose(cat, 'reach', 0.55, true);
         } else {
           setPose(cat, 'walk', 0.55);
-          const sp = cat.speed * 1.48;
+          const sp = cat.speed * 1.65;
           cat.x += ((pt.x - cat.x) / d) * sp * dt;
           cat.y += ((pt.y - cat.y) / d) * sp * dt;
           if (Math.abs(pt.x - cat.x) > 18) setDir(cat, pt.x >= cat.x ? 1 : -1);
@@ -1332,7 +1356,7 @@ export function initBackgroundCats(canvas) {
           setPose(cat, 'reach', 0.55, true);
         } else if (!cat.arrived) {
           setPose(cat, 'walk', 0.55);
-          const sp = cat.speed * 1.48 * smoothstep(d / 20);
+          const sp = cat.speed * 1.95 * smoothstep(d / 20);
           cat.x += ((pt.x - cat.x) / d) * sp * dt;
           cat.y += ((pt.y - cat.y) / d) * sp * dt;
           if (Math.abs(pt.x - cat.x) > 16) setDir(cat, pt.x >= cat.x ? 1 : -1);
@@ -1467,6 +1491,10 @@ export function initBackgroundCats(canvas) {
       noiseWaves[i].age += dt;
       if (noiseWaves[i].age >= noiseWaves[i].dur) noiseWaves.splice(i, 1);
     }
+    for (let i = heistSparks.length - 1; i >= 0; i--) {
+      heistSparks[i].age += dt;
+      if (heistSparks[i].age >= heistSparks[i].dur) heistSparks.splice(i, 1);
+    }
 
     updateCat(miso, biscuit, dt, t);
     updateCat(biscuit, miso, dt, t);
@@ -1577,18 +1605,20 @@ export function initBackgroundCats(canvas) {
     if (!ctx.fillText || !ctx.measureText) return;
     ctx.save();
     ctx.font = w.font;
-    const padX = 6, padY = 3;
+    const padX = 8, padY = 4;
     const tw = Math.max(w.width - padX * 2, ctx.measureText(w.text).width);
     const bw = tw + padX * 2;
-    const bh = Math.max(18, w.height);
+    const bh = Math.max(20, w.height + padY * 0.5);
     ctx.translate(w.x, w.y);
     ctx.rotate(w.angle);
+    ctx.fillStyle = theme === 'dark' ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.14)';
+    ctx.fillRect(-bw * 0.5 + 2, -bh * 0.5 + 2, bw, bh);
     inkStroke(ctx, [
       ['M', -bw * 0.5, -bh * 0.5],
       ['L', bw * 0.5, -bh * 0.5],
       ['L', bw * 0.5, bh * 0.5],
       ['L', -bw * 0.5, bh * 0.5],
-    ], { seed: Math.round(w.width) + 7, amp: 0.45, width: 1.15, color: pal.paperBorder, fill: pal.paper, closed: true });
+    ], { seed: Math.round(w.width) + 7, amp: 0.45, width: 1.55, color: pal.paperBorder, fill: pal.paper, closed: true });
     ctx.fillStyle = pal.ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1663,6 +1693,22 @@ export function initBackgroundCats(canvas) {
 
     for (const w of stolenWords) {
       if (w.state !== 'carried') drawStolenWord(w, pal);
+    }
+
+    for (const sp of heistSparks) {
+      const p = sp.age / sp.dur;
+      ctx.save();
+      ctx.globalAlpha = (1 - p) * 0.85;
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2 + 0.3;
+        const r0 = 8 + p * 14;
+        const r1 = r0 + 7 * (1 - p * 0.5);
+        inkStroke(ctx, [
+          ['M', sp.x + Math.cos(ang) * r0, sp.y + Math.sin(ang) * r0],
+          ['L', sp.x + Math.cos(ang) * r1, sp.y + Math.sin(ang) * r1],
+        ], { seed: 300 + k, amp: 0.25, width: 1.7, color: pal.ink });
+      }
+      ctx.restore();
     }
     ctx.restore();
   }

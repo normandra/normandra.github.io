@@ -59,7 +59,7 @@ body.zero-g .hero h1,body.zero-g .career-item{animation:driftA 5.2s ease-in-out 
 to{transform:translateY(-7px) rotate(1.1deg);}
 }
 .cat-word{transition:color 0.25s ease,border-color 0.25s ease;}
-.cat-word.is-stolen{color:transparent;border-bottom:1.5px dashed var(--line-strong);border-radius:2px;cursor:pointer;user-select:none;}
+.cat-word.is-stolen{color:transparent;background:rgba(217,119,6,0.08);border-bottom:2px dashed var(--line-strong);border-radius:3px;cursor:pointer;user-select:none;}
 .cat-word.is-returning{display:inline-block;animation:catWordSettle 0.36s cubic-bezier(0.22,1,0.36,1);}
 .cat-knocked{display:inline-block;transform:translate(var(--cat-dx,0px),var(--cat-dy,0px)) rotate(var(--cat-rot,0deg));transition:transform 0.55s cubic-bezier(0.22,1.4,0.36,1) !important;}
 .cat-batted{animation:catBat 0.42s cubic-bezier(0.22,1,0.36,1);}
