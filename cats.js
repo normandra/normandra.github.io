@@ -1,4 +1,5 @@
-// Full-viewport Shihori Obata fineliner ink simulation of Biscuit & Miso with utility-driven behavior.
+// Full-viewport 3D-to-2D Disney line-art simulation of Biscuit & Miso with utility-driven behavior.
+import { createCatRenderer } from './cat3d.js';
 
 const PALETTES = {
   light: { bg: '#faf9f5', ink: '#141413', soft: 'rgba(20,20,19,0.34)', glint: '#faf9f5' },
@@ -114,292 +115,6 @@ function inkBlob(ctx, cx, cy, rx, ry, opts = {}) {
   ], { ...opts, closed: true });
 }
 
-function drawInkHead(ctx, cx, cy, opts) {
-  const {
-    dir = 1, tilt = 0, earTiltL = 0, earTiltR = 0, sleepy = false, intense = false,
-    lookX = 0, lookY = 0, blink = false, startled = false, collarDot = false,
-    bg, ink, glint, seed = 11,
-  } = opts;
-  const eY = startled ? 2 : 0;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(tilt);
-
-  // Fill head with current theme bg so overlapping body strokes stay crisp without opaque cutouts.
-  const fillPts = buildWobblyPoints([
-    ['M', -13, -15], ['L', -15 + earTiltL * 3.5, -30 - eY], ['L', -4, -19], ['Q', 0, -20.5, 4, -19],
-    ['L', 15 + earTiltR * 3.5, -30 - eY], ['L', 13, -15],
-    ['C', 21.5, -7, 22, 7.5, 16, 13.5], ['Q', 0, 18.5, -16, 13.5], ['C', -22, 7.5, -21.5, -7, -13, -15],
-  ], seed, 0.55, true);
-  traceSmooth(ctx, fillPts, true);
-  ctx.fillStyle = bg;
-  ctx.fill();
-
-  // Open-crown forehead between softly rounded ear tips.
-  inkStroke(ctx, [
-    ['M', -4.8, -14.5],
-    ['Q', -8.6, -21.5, -13.2 + earTiltL * 3.5, -29.2 - eY],
-    ['C', -14.6 + earTiltL * 3.5, -31.2 - eY, -16.4 + earTiltL * 2.5, -30.5 - eY, -16.8, -26.5],
-    ['Q', -17.6, -18, -17.3, -10.5],
-    ['C', -21.8, -1.5, -20.5, 9.5, -13.5, 13.8],
-    ['Q', 0, 18.2, 13.5, 13.8],
-    ['C', 20.5, 9.5, 21.8, -1.5, 17.3, -10.5],
-    ['Q', 17.6, -18, 16.8, -26.5],
-    ['C', 16.4 + earTiltR * 2.5, -30.5 - eY, 14.6 + earTiltR * 3.5, -31.2 - eY, 13.2 + earTiltR * 3.5, -29.2 - eY],
-    ['Q', 8.6, -21.5, 4.8, -14.5],
-  ], { seed, amp: 0.62, width: 2.25, color: ink, doublePass: true });
-
-  // Two short asymmetrical low cheek whiskers per side (zero nose/mouth clutter).
-  [
-    [['M', -15.5, 9.2], ['Q', -22, 10.6, -26.5, 11.4]],
-    [['M', -13.8, 12.2], ['Q', -19.5, 15.2, -23.5, 17.2]],
-    [['M', 15.5, 8.8], ['Q', 21.5, 9.6, 26.2, 10.2]],
-    [['M', 13.8, 12.0], ['Q', 19.8, 14.5, 24.0, 16.4]],
-  ].forEach((w, i) => inkStroke(ctx, w, { seed: seed + 30 + i * 7, amp: 0.35, width: 1.75, color: ink }));
-
-  const exShift = clamp(lookX * 2.5, -2.6, 2.6) + dir * 0.4;
-  const eyShift = clamp(lookY * 1.9, -2.1, 2.1);
-  if (sleepy || blink) {
-    inkStroke(ctx, [['M', -11.8 + exShift * 0.3, -1.8 + eyShift * 0.3], ['Q', -8.4, -0.4, -5.2, 0.7]], { seed: seed + 71, amp: 0.28, width: 2.35, color: ink });
-    inkStroke(ctx, [['M', 5.2, 0.6], ['Q', 8.5, -0.5, 11.8 + exShift * 0.3, -1.9 + eyShift * 0.3]], { seed: seed + 79, amp: 0.28, width: 2.35, color: ink });
-  } else {
-    const rX = startled ? 2.55 : intense ? 2.65 : 2.15;
-    const rY = startled ? 2.95 : intense ? 2.55 : 2.4;
-    for (const side of [-1, 1]) {
-      const ex = side * 8.4 + exShift, ey = -1.2 + eyShift;
-      inkBlob(ctx, ex, ey, rX, rY, { seed: seed + 90 + side * 5, amp: 0.22, width: 1.1, color: ink, fill: ink });
-      ctx.fillStyle = glint;
-      ctx.beginPath();
-      ctx.arc(ex - 0.65, ey - 0.8, 0.72, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  if (collarDot) {
-    inkBlob(ctx, 0, 17.4, 2.2, 2.2, { seed: seed + 123, amp: 0.18, width: 1.5, color: ink, fill: bg });
-  }
-  ctx.restore();
-}
-
-function drawCurledNapCat(ctx, cat, pal, t) {
-  const breath = Math.sin(t * 1.45 + cat.seed) * 1.1;
-  const tailWiggle = Math.sin(t * 0.85 + cat.seed * 2) * 3.2;
-  ctx.save();
-  ctx.translate(cat.x, cat.y);
-  ctx.scale((cat.dir >= 0 ? 1 : -1) * cat.scale, cat.scale);
-
-  inkStroke(ctx, [
-    ['M', 37, -1], ['C', 58, 3, 64, 25, 42, 36], ['C', 22, 45, 5, 39, 6, 30],
-    ['C', 7, 23, 24, 27, 37, 21 + tailWiggle * 0.25], ['C', 49, 15, 47, 6, 33, 5],
-  ], { seed: cat.seed + 5, amp: 0.68, width: 2.2, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  inkStroke(ctx, [
-    ['M', -36, 9], ['C', -48, -12, -33, -47 - breath, 4, -48 - breath],
-    ['C', 44, -49 - breath, 56, -18, 43, 9], ['C', 34, 22, 5, 22, -18, 19], ['C', -29, 18, -33, 15, -36, 9],
-  ], { seed: cat.seed + 13, amp: 0.72, width: 2.28, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  inkStroke(ctx, [['M', 19, -25 - breath * 0.5], ['C', -1, -23, -6, 3, 4, 14], ['C', 11, 20, 25, 19, 34, 15]], {
-    seed: cat.seed + 29, amp: 0.58, width: 2.15, color: pal.ink,
-  });
-
-  if (cat.tabby) {
-    inkStroke(ctx, [['M', -6, -45 - breath], ['Q', -4, -39 - breath, -7, -35 - breath]], { seed: cat.seed + 41, amp: 0.3, width: 1.8, color: pal.ink });
-    inkStroke(ctx, [['M', 3, -45.5 - breath], ['Q', 5, -40 - breath, 2.5, -36 - breath]], { seed: cat.seed + 43, amp: 0.3, width: 1.8, color: pal.ink });
-  }
-
-  drawInkHead(ctx, -18, 4, { dir: 1, tilt: -0.05, sleepy: true, bg: pal.bg, ink: pal.ink, glint: pal.glint, seed: cat.seed + 60 });
-  ctx.restore();
-}
-
-function drawSeatedCat(ctx, cat, pal, t) {
-  const f = cat.dir >= 0 ? 1 : -1;
-  const breath = Math.sin(t * 1.9 + cat.seed) * 0.9;
-  const purrSway = cat.pose === 'pet' ? Math.sin(t * 5.5) * 1.6 : 0;
-  const tailSpeed = cat.pose === 'pet' ? 3.2 : cat.pose === 'inspect' ? 4.2 : 1.7;
-  const tailSway = Math.sin(t * tailSpeed + cat.seed) * (cat.pose === 'inspect' ? 9 : 6.5);
-
-  ctx.save();
-  ctx.translate(cat.x, cat.y);
-  ctx.scale(f * cat.scale, cat.scale);
-
-  inkStroke(ctx, [
-    ['M', -18, 4],
-    ['C', -37, 2 - tailSway * 0.4, -46, -18 - tailSway * 0.5, -38, -32 - tailSway * 0.4],
-    ['C', -33, -39 - tailSway * 0.4, -25, -35 - tailSway * 0.4, -27, -27 - tailSway * 0.35],
-    ['C', -32, -17 - tailSway * 0.35, -27, -4, -14, -2],
-  ], { seed: cat.seed + 101, amp: 0.65, width: 2.18, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  inkStroke(ctx, [
-    ['M', -7, -26 - breath], ['C', -24, -18, -28, 3, -18, 12],
-    ['Q', 0, 15, 16, 12], ['C', 21, 4, 17, -18, 9, -26 - breath], ['Q', 1, -29 - breath, -7, -26 - breath],
-  ], { seed: cat.seed + 107, amp: 0.68, width: 2.25, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  inkStroke(ctx, [['M', -10, -8], ['C', -21, -4, -21, 9, -8, 12.5]], { seed: cat.seed + 113, amp: 0.52, width: 2.1, color: pal.ink });
-
-  if (cat.pose === 'reach') {
-    inkStroke(ctx, [['M', -1, -4], ['C', -2, 6, -3, 13, 2, 13.5], ['C', 7, 13.5, 6, 6, 5, -4]], { seed: cat.seed + 117, amp: 0.42, width: 2.05, color: pal.ink, fill: pal.bg });
-    const rw = Math.sin(t * 5.2) * 3.5;
-    inkStroke(ctx, [['M', 8, -11], ['C', 17, -18 + rw * 0.4, 24, -27 + rw, 20, -32 + rw], ['C', 15, -35 + rw, 10, -24 + rw * 0.5, 5, -17]], { seed: cat.seed + 119, amp: 0.45, width: 2.15, color: pal.ink, fill: pal.bg });
-  } else if (cat.pose === 'groom') {
-    const lk = Math.sin(t * 6.5) * 2.2;
-    inkStroke(ctx, [['M', -2, -2], ['C', -3, 7, -3, 13, 2, 13.5], ['C', 6, 13.5, 6, 7, 5, -2]], { seed: cat.seed + 121, amp: 0.42, width: 2.05, color: pal.ink, fill: pal.bg });
-    inkStroke(ctx, [['M', 8, -10], ['C', 15, -18 + lk, 14, -27 + lk, 9, -28 + lk], ['C', 4, -28 + lk, 4, -18 + lk, 3, -12]], { seed: cat.seed + 125, amp: 0.42, width: 2.05, color: pal.ink, fill: pal.bg });
-  } else {
-    inkStroke(ctx, [['M', -1, -3], ['C', -2, 7, -2, 13.5, 3, 13.5], ['C', 7, 13.5, 7, 7, 6, -3]], { seed: cat.seed + 127, amp: 0.4, width: 2.0, color: pal.ink, fill: pal.bg });
-    inkStroke(ctx, [['M', 7, -3], ['C', 7, 7, 7, 13.2, 11.5, 13.2], ['C', 15.5, 13.2, 15.5, 7, 14, -3]], { seed: cat.seed + 131, amp: 0.4, width: 2.0, color: pal.ink, fill: pal.bg });
-  }
-
-  if (cat.tabby) {
-    inkStroke(ctx, [['M', -21, -8], ['Q', -15, -7, -12, -5]], { seed: cat.seed + 137, amp: 0.25, width: 1.75, color: pal.ink });
-    inkStroke(ctx, [['M', -23, -1], ['Q', -17, 0, -14, 1.5]], { seed: cat.seed + 139, amp: 0.25, width: 1.75, color: pal.ink });
-  }
-
-  const headTilt = cat.pose === 'pet' ? 0.14 + purrSway * 0.03 : cat.pose === 'groom' ? 0.24 : clamp(cat.headTilt, -0.22, 0.22);
-  drawInkHead(ctx, 2 + purrSway * 0.4, -35 - breath * 0.7, {
-    dir: f, tilt: headTilt, earTiltL: cat.earTwitchL, earTiltR: cat.earTwitchR,
-    sleepy: cat.pose === 'pet' || cat.pose === 'groom',
-    lookX: cat.lookX * f, lookY: cat.lookY, blink: cat.blink > 0, startled: cat.pose === 'startled',
-    collarDot: cat.collarDot, bg: pal.bg, ink: pal.ink, glint: pal.glint, seed: cat.seed + 149,
-  });
-  ctx.restore();
-}
-
-function drawWalkingCat(ctx, cat, pal, t) {
-  const f = cat.dir >= 0 ? 1 : -1;
-  const p = cat.walkPhase;
-  const isFlee = cat.pose === 'flee';
-  const isZoom = cat.pose === 'zoomies';
-  const bob = Math.abs(Math.sin(p)) * (isFlee || isZoom ? 3.2 : 2.1);
-  const tailSway = Math.sin(t * (isZoom ? 6.5 : 2.8) + cat.seed) * 6;
-
-  const drawLeg = (hipX, hipY, stride, lift, legSeed) => {
-    const footX = hipX + stride * (isFlee || isZoom ? 10 : 7.5), footY = 12.5 - lift * 5.6;
-    const kneeX = lerp(hipX, footX, 0.45) + 1.2, kneeY = lerp(hipY, footY, 0.52);
-    inkStroke(ctx, [
-      ['M', hipX - 3.6, hipY], ['Q', kneeX - 3.0, kneeY, footX - 2.6, footY - 1.5],
-      ['C', footX - 2.4, footY + 2.5, footX + 3.8, footY + 2.5, footX + 3.4, footY - 1.5],
-      ['Q', kneeX + 3.0, kneeY, hipX + 3.8, hipY],
-    ], { seed: legSeed, amp: 0.36, width: 2.05, color: pal.ink, fill: pal.bg });
-  };
-
-  ctx.save();
-  ctx.translate(cat.x, cat.y - bob);
-  ctx.scale(f * cat.scale, cat.scale);
-
-  drawLeg(-17, -4, Math.sin(p + Math.PI * 0.7), Math.max(0, -Math.cos(p + Math.PI * 0.7)), cat.seed + 201);
-  drawLeg(14, -4, Math.sin(p + Math.PI * 1.7), Math.max(0, -Math.cos(p + Math.PI * 1.7)), cat.seed + 203);
-
-  // Tail posture varies by mood: low trailing on flee, upright expressive S-curve on walk/zoomies.
-  const tailSegs = isFlee
-    ? [['M', -24, -14], ['C', -39, -11, -50, -3, -53, 5], ['C', -54, 10, -47, 11, -44, 5], ['C', -41, -1, -33, -7, -21, -8]]
-    : [['M', -24, -17], ['C', -39, -22 - tailSway * 0.3, -46, -42 - tailSway * 0.5, -36, -50 - tailSway * 0.5],
-       ['C', -32, -55 - tailSway * 0.5, -26, -51 - tailSway * 0.5, -29, -45 - tailSway * 0.4], ['C', -34, -37 - tailSway * 0.35, -31, -21, -20, -11]];
-  inkStroke(ctx, tailSegs, { seed: cat.seed + 211, amp: 0.58, width: 2.1, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  inkStroke(ctx, [
-    ['M', -21, -22], ['C', -6, -28, 12, -26, 22, -19], ['C', 28, -14, 27, -2, 18, 0],
-    ['C', 4, 2, -9, 2, -21, -1], ['C', -28, -4, -29, -18, -21, -22],
-  ], { seed: cat.seed + 223, amp: 0.62, width: 2.22, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  if (cat.tabby) {
-    inkStroke(ctx, [['M', -8, -25], ['Q', -6, -19, -8, -16]], { seed: cat.seed + 227, amp: 0.25, width: 1.75, color: pal.ink });
-    inkStroke(ctx, [['M', 0, -25.5], ['Q', 2, -20, 0, -17]], { seed: cat.seed + 229, amp: 0.25, width: 1.75, color: pal.ink });
-  }
-
-  drawLeg(-14, -2, Math.sin(p), Math.max(0, -Math.cos(p)), cat.seed + 233);
-  drawLeg(16, -2, Math.sin(p + Math.PI), Math.max(0, -Math.cos(p + Math.PI)), cat.seed + 239);
-
-  drawInkHead(ctx, 23, -24, {
-    dir: f, tilt: clamp(cat.headTilt, -0.15, 0.15),
-    earTiltL: isFlee ? -0.9 : cat.earTwitchL, earTiltR: isFlee ? 0.9 : cat.earTwitchR,
-    sleepy: false, lookX: cat.lookX * f, lookY: cat.lookY, blink: cat.blink > 0, startled: isFlee,
-    collarDot: cat.collarDot, bg: pal.bg, ink: pal.ink, glint: pal.glint, seed: cat.seed + 251,
-  });
-  ctx.restore();
-}
-
-// Low crouched hunting silhouette (stalk + butt-wiggle before pounce).
-function drawStalkCat(ctx, cat, pal, t) {
-  const f = cat.dir >= 0 ? 1 : -1;
-  const isWiggle = cat.pose === 'wiggle';
-  const wiggleY = isWiggle ? Math.sin(t * 28) * 2.2 : Math.sin(cat.walkPhase) * 0.9;
-  const wiggleX = isWiggle ? Math.cos(t * 28) * 1.4 : 0;
-  const tailFlick = Math.sin(t * (isWiggle ? 11 : 4.5) + cat.seed) * 5.5;
-
-  ctx.save();
-  ctx.translate(cat.x, cat.y);
-  ctx.scale(f * cat.scale, cat.scale);
-
-  // Low stretched hunting tail with twitching tip.
-  inkStroke(ctx, [
-    ['M', -24, -11 + wiggleY * 0.5],
-    ['C', -39, -9, -49, -2 + tailFlick * 0.5, -54, 4 + tailFlick],
-    ['C', -55, 9 + tailFlick, -48, 10 + tailFlick, -45, 5 + tailFlick * 0.7],
-    ['C', -39, 1, -33, -4, -22, -5],
-  ], { seed: cat.seed + 271, amp: 0.55, width: 2.1, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  // Crouched torso: shoulders dropped low forward, haunches cocked slightly higher in back.
-  inkStroke(ctx, [
-    ['M', -24, -14 + wiggleY], ['C', -10, -21 + wiggleY * 0.6, 8, -16, 20, -10],
-    ['C', 26, -7, 25, 4, 15, 6], ['C', 2, 7, -12, 7, -23, 3 + wiggleY * 0.4],
-    ['C', -29, 0, -30, -10 + wiggleY, -24, -14 + wiggleY],
-  ], { seed: cat.seed + 277, amp: 0.6, width: 2.22, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  if (cat.tabby) {
-    inkStroke(ctx, [['M', -9, -18 + wiggleY * 0.6], ['Q', -7, -13, -9, -10]], { seed: cat.seed + 281, amp: 0.25, width: 1.75, color: pal.ink });
-    inkStroke(ctx, [['M', -1, -17.5 + wiggleY * 0.4], ['Q', 1, -12, -1, -9]], { seed: cat.seed + 283, amp: 0.25, width: 1.75, color: pal.ink });
-  }
-
-  // Tucked front/back crouched double-lined paws.
-  const stride = isWiggle ? 0 : Math.sin(cat.walkPhase) * 4;
-  inkStroke(ctx, [['M', -17 + wiggleX, -2], ['C', -20, 7, -18, 12.5, -13, 12.5], ['C', -9, 12.5, -10, 6, -11, -1]], { seed: cat.seed + 285, amp: 0.35, width: 2.0, color: pal.ink, fill: pal.bg });
-  inkStroke(ctx, [['M', 12 + stride, 0], ['C', 13, 8, 14, 12.5, 19, 12.5], ['C', 23, 12.5, 22, 7, 19, -1]], { seed: cat.seed + 287, amp: 0.35, width: 2.0, color: pal.ink, fill: pal.bg });
-
-  // Head lowered intensely forward toward target with flattened alert ears.
-  drawInkHead(ctx, 25, -13, {
-    dir: f, tilt: 0.08, earTiltL: -0.55, earTiltR: 0.55,
-    sleepy: false, intense: true, lookX: cat.lookX * f, lookY: cat.lookY, blink: false,
-    collarDot: cat.collarDot, bg: pal.bg, ink: pal.ink, glint: pal.glint, seed: cat.seed + 293,
-  });
-  ctx.restore();
-}
-
-// Dynamic mid-air parabolic pounce silhouette!
-function drawPounceCat(ctx, cat, pal) {
-  const f = cat.dir >= 0 ? 1 : -1;
-  const arc = 4 * cat.pounceT * (1 - cat.pounceT);
-  const pitch = lerp(-0.34, 0.26, cat.pounceT);
-
-  ctx.save();
-  ctx.translate(cat.x, cat.y - arc * 28);
-  ctx.scale(f * cat.scale, cat.scale);
-  ctx.rotate(pitch);
-
-  // Trailing streamlined tail.
-  inkStroke(ctx, [
-    ['M', -24, -12], ['C', -40, -14, -52, -18, -56, -24], ['C', -57, -29, -50, -30, -46, -24], ['C', -39, -19, -31, -17, -21, -7],
-  ], { seed: cat.seed + 301, amp: 0.5, width: 2.1, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  // Hind legs trailing back.
-  inkStroke(ctx, [['M', -22, -4], ['C', -33, 0, -40, 5, -36, 9], ['C', -32, 12, -24, 5, -16, 1]], { seed: cat.seed + 307, amp: 0.35, width: 2.05, color: pal.ink, fill: pal.bg });
-
-  // Stretched leaping torso.
-  inkStroke(ctx, [
-    ['M', -23, -15], ['C', -6, -22, 12, -20, 22, -14], ['C', 27, -9, 25, 0, 15, 2],
-    ['C', 0, 3, -12, 2, -22, -2], ['C', -28, -5, -28, -12, -23, -15],
-  ], { seed: cat.seed + 311, amp: 0.58, width: 2.22, color: pal.ink, fill: pal.bg, closed: true, doublePass: true });
-
-  // Outstretched reaching front paws!
-  inkStroke(ctx, [['M', 17, -4], ['C', 28, -5, 36, -3, 38, 2], ['C', 38, 6, 30, 6, 16, 1]], { seed: cat.seed + 313, amp: 0.35, width: 2.05, color: pal.ink, fill: pal.bg });
-
-  drawInkHead(ctx, 25, -18, {
-    dir: f, tilt: -0.05, earTiltL: -0.25, earTiltR: 0.25,
-    sleepy: false, intense: true, lookX: cat.lookX * f, lookY: cat.lookY, blink: false,
-    collarDot: cat.collarDot, bg: pal.bg, ink: pal.ink, glint: pal.glint, seed: cat.seed + 317,
-  });
-  ctx.restore();
-}
-
 function drawYarn(ctx, yarn, pal) {
   ctx.save();
   ctx.translate(yarn.x, yarn.y);
@@ -417,6 +132,7 @@ export function initBackgroundCats(canvas) {
   if (!canvas || !canvas.getContext) return;
   const ctx = canvas.getContext('2d');
 
+  const catRenderer = createCatRenderer();
   let vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
   const wrapEl = document.querySelector('.wrap');
   let wrapRect = { left: vw * 0.25, right: vw * 0.75, top: 80, bottom: vh - 60 };
@@ -482,6 +198,7 @@ export function initBackgroundCats(canvas) {
       lookX: 0, lookY: 0, headTilt: 0, earTwitchL: 0, earTwitchR: 0,
       goal: cfg.initialGoal, pose: cfg.initialPose,
       goalElapsed: 0, minDuration: 4, maxDuration: 18, phaseTimer: 0,
+      animAccum: 0, animFrame: cfg.seed % 14,
       poseHold: 0, dirHold: 0, arrived: false, batCooldown: 0, petCooldown: 0, startleCooldown: 0,
       pounceT: 0, pounceStartX: cfg.x, pounceStartY: cfg.y, pounceEndX: cfg.x, pounceEndY: cfg.y,
       energy: cfg.initialEnergy, curiosity: cfg.curiosityBase, social: 0.42, trust: 0.88, boredom: 0,
@@ -726,6 +443,11 @@ export function initBackgroundCats(canvas) {
     cat.scale = lerp(cat.scale, isDesktopLayout() ? 1.0 : 0.8, dt * 4);
     cat.goalElapsed += dt;
     cat.phaseTimer += dt;
+    cat.animAccum += dt;
+    if (cat.animAccum >= 1 / 14) {
+      cat.animFrame += Math.floor(cat.animAccum * 14);
+      cat.animAccum %= (1 / 14);
+    }
     if (cat.poseHold > 0) cat.poseHold -= dt;
     if (cat.dirHold > 0) cat.dirHold -= dt;
     if (cat.batCooldown > 0) cat.batCooldown -= dt;
@@ -1007,11 +729,7 @@ export function initBackgroundCats(canvas) {
         const c = item.cat;
         ctx.save();
         ctx.globalAlpha = c.renderAlpha;
-        if (c.pose === 'nap') drawCurledNapCat(ctx, c, pal, t);
-        else if (c.pose === 'walk' || c.pose === 'flee' || c.pose === 'zoomies') drawWalkingCat(ctx, c, pal, t);
-        else if (c.pose === 'stalk' || c.pose === 'wiggle') drawStalkCat(ctx, c, pal, t);
-        else if (c.pose === 'pounce') drawPounceCat(ctx, c, pal);
-        else drawSeatedCat(ctx, c, pal, t);
+        catRenderer.drawCat(ctx, c, pal, c.animFrame / 14, theme);
 
         if (c.markTimer > 0 && c.mark) {
           ctx.globalAlpha = c.renderAlpha * clamp(c.markTimer * 1.4, 0, 1);
