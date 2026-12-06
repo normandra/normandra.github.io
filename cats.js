@@ -5,9 +5,12 @@ const PALETTES = {
   light: {
     bg: '#faf9f5',
     ink: '#1c1b1a',
+    faceInk: '#1c1b1a',
     sketch: 'rgba(32,32,32,0.22)',
-    washBiscuit: '#c2c3c0',
-    washMiso: '#d6d1c8',
+    washWhite: '#efeae0',
+    washOrange: '#df8c46',
+    orangeStripe: '#b96426',
+    washBlack: '#222120',
     eyeYellow: '#e7df8a',
     soft: 'rgba(28,27,26,0.34)',
     prop: 'rgba(98,144,170,0.46)',
@@ -17,9 +20,12 @@ const PALETTES = {
   dark: {
     bg: '#111110',
     ink: '#eceae2',
+    faceInk: '#1c1b1a',
     sketch: 'rgba(236,234,226,0.20)',
-    washBiscuit: '#464744',
-    washMiso: '#56534c',
+    washWhite: '#dbd6ca',
+    washOrange: '#c97a38',
+    orangeStripe: '#8f4b18',
+    washBlack: '#1c1b1a',
     eyeYellow: '#d6cc6e',
     soft: 'rgba(236,234,226,0.34)',
     prop: 'rgba(130,174,198,0.36)',
@@ -249,16 +255,16 @@ export function initBackgroundCats(canvas) {
     };
   }
 
-  // Miso: calm, curled asleep on the left cushion bed.
+  // Miso: calm black-and-white tuxedo, curled asleep on the left cushion bed.
   const miso = makeCat({
     id: 'miso',
     x: props.bed.x, y: props.bed.y - 4, dir: 1,
     speed: 80, hunterBias: 0.14, sleepBias: 0.85, curiosityBase: 0.48,
     initialGoal: 'nap', initialPose: 'nap', initialEnergy: 0.55, initialHunger: 0.22,
-    initialArrived: true, initialTree: 0, seed: 17, tabby: false, collarDot: true,
+    initialArrived: true, initialTree: 0, seed: 17, coat: 'tuxedo', tabby: false, collarDot: true,
   });
 
-  // Biscuit: curious, perched on cat tree middle shelf (desktop) or beside scratcher (mobile).
+  // Biscuit: curious white-and-orange bicolor, perched on cat tree middle shelf (desktop) or beside scratcher (mobile).
   const bStart = isDesktopLayout() ? props.tree.midSpot : props.tree.baseSpot;
   const biscuit = makeCat({
     id: 'biscuit',
@@ -267,7 +273,7 @@ export function initBackgroundCats(canvas) {
     initialGoal: isDesktopLayout() ? 'tree_perch' : 'watch_cursor',
     initialPose: 'sit', initialEnergy: 0.84, initialHunger: 0.34,
     initialArrived: true, initialTree: isDesktopLayout() ? 1 : 0,
-    seed: 53, tabby: true, collarDot: false,
+    seed: 53, coat: 'orange', tabby: true, collarDot: false,
   });
 
   const cats = [miso, biscuit];
