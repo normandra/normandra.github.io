@@ -1,4 +1,4 @@
-import { initBackgroundCats } from './cats.js?v=13';
+import { initBackgroundCats } from './cats.js?v=14';
 
 const STATUS_NOTES = [
   'finally updated after ~12 years',

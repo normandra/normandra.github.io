@@ -148,7 +148,7 @@ function createChalkPattern(ctx, baseHex, seed) {
 // bicolor chalk markings (ginger-white or black-white tuxedo), wide half-lidded eyes, and deadpan dash mouth.
 function drawFerkHead(ctx, cx, cy, opts) {
   const {
-    dir = 1, turn = 0.25, tilt = 0, sleepy = false, wide = false, focus = false,
+    dir = 1, turn = 0.25, tilt = 0, sleepy = false, wide = false, focus = false, angry = false,
     lookX = 0, lookY = 0, earPerch = 0, coat = 'orange', tabby = true, collarDot = false,
     washes, pal, boil = 0, seed = 11, scale = 1,
   } = opts;
@@ -162,7 +162,7 @@ function drawFerkHead(ctx, cx, cy, opts) {
   // Perspective shift for 3/4 head rotation across rounded head sphere.
   const shift = clamp(turn, -0.75, 0.75) * 11;
   const notchX = shift * 0.52;
-  const earRise = 39 + earPerch * 3;
+  const earRise = (angry ? 34 : 39) + earPerch * 3;
   const farPeakH = earRise + Math.abs(shift) * 0.25;
   const nearPeakH = earRise - Math.abs(shift) * 0.15;
   const leftPeakY = -(turn >= 0 ? farPeakH : nearPeakH);
@@ -265,25 +265,27 @@ function drawFerkHead(ctx, cx, cy, opts) {
     const pShiftX = clamp(lookX * 3.2, -3.5, 3.5);
     const pShiftY = clamp(lookY * 1.4, -1.2, 1.4);
 
-    for (const [ex, es, eSeed] of [[lx, lScale, 41], [rx, rScale, 47]]) {
+    for (const [ex, es, eSeed, side] of [[lx, lScale, 41, -1], [rx, rScale, 47, 1]]) {
       const ew = ewBase * es;
       const topY = eyeCenterY - (wide ? eh : eh * 0.52);
       const botY = eyeCenterY + eh;
+      const lidL = angry ? (side < 0 ? topY - 2.6 : topY + 2.4) : topY + 0.5;
+      const lidR = angry ? (side < 0 ? topY + 2.4 : topY - 2.6) : topY + 0.5;
       // Pale-yellow iris wash fill + lower lid outline
       brushPath(ctx, [
-        ['M', ex - ew, topY + 0.5],
-        ['Q', ex, topY - (wide ? 3.5 : 0.8), ex + ew, topY + 0.5],
-        ['C', ex + ew * 0.9, botY + 1.5, ex - ew * 0.9, botY + 1.5, ex - ew, topY + 0.5],
+        ['M', ex - ew, lidL],
+        ['Q', ex, angry ? topY + 0.4 : topY - (wide ? 3.5 : 0.8), ex + ew, lidR],
+        ['C', ex + ew * 0.9, botY + 1.5, ex - ew * 0.9, botY + 1.5, ex - ew, lidL],
       ], { seed: seed + eSeed, amp: 0.35, width: 1.9, color: fInk, fill: pal.eyeYellow, closed: true, boil });
 
-      // Heavy flat deadpan upper eyelid stroke
+      // Heavy flat or angry angled upper eyelid stroke
       brushPath(ctx, [
-        ['M', ex - ew - 1.2, topY + 0.4],
-        ['Q', ex, topY - (wide ? 3.0 : 0.2), ex + ew + 1.2, topY + 0.4],
-      ], { seed: seed + eSeed + 2, amp: 0.35, width: 2.5, color: fInk, boil });
+        ['M', ex - ew - 1.2, angry ? lidL - 0.3 : topY + 0.4],
+        ['Q', ex, angry ? topY + 0.4 : topY - (wide ? 3.0 : 0.2), ex + ew + 1.2, angry ? lidR - 0.3 : topY + 0.4],
+      ], { seed: seed + eSeed + 2, amp: 0.35, width: angry ? 2.8 : 2.5, color: fInk, boil });
 
       // Small black dot pupil
-      const pr = wide ? 1.8 : 2.15;
+      const pr = angry ? 1.65 : wide ? 1.8 : 2.15;
       ctx.fillStyle = fInk;
       ctx.beginPath();
       ctx.arc(ex + pShiftX * es, lerp(topY, botY, 0.52) + pShiftY, pr, 0, Math.PI * 2);
@@ -291,10 +293,10 @@ function drawFerkHead(ctx, cx, cy, opts) {
     }
   }
 
-  // 5. Tiny deadpan dash mouth + bold short cheek whisker ticks over white lower cheeks.
+  // 5. Tiny deadpan dash mouth (or angry hissing snarl) + bold short cheek whisker ticks.
   const mx = fx + shift * 0.15;
-  brushPath(ctx, [['M', mx - 3.2, 14.2], ['Q', mx, 13.4, mx + 3.2, 14.6]], {
-    seed: seed + 59, amp: 0.25, width: 1.95, color: fInk, boil,
+  brushPath(ctx, angry ? [['M', mx - 4.4, 15.8], ['Q', mx, 11.2, mx + 4.4, 15.8]] : [['M', mx - 3.2, 14.2], ['Q', mx, 13.4, mx + 3.2, 14.6]], {
+    seed: seed + 59, amp: 0.25, width: angry ? 2.2 : 1.95, color: fInk, boil,
   });
 
   [
@@ -318,15 +320,16 @@ function drawFerkHead(ctx, cx, cy, opts) {
 
 // Draw curving @ferk248 tail: ginger-striped on orange bicolor, black shaft with white tip on tuxedo.
 function drawFerkTail(ctx, pts, thickness, opts) {
-  const { washes, pal, boil = 0, seed = 91, coat = 'orange', tabby = true } = opts;
+  const { washes, pal, boil = 0, seed = 91, coat = 'orange', tabby = true, puffed = false } = opts;
   if (pts.length < 3) return;
+  const puff = puffed ? 1.55 : 1.0;
   const n = pts.length;
   const left = [], right = [];
   for (let i = 0; i < n; i++) {
     const pPrev = pts[Math.max(0, i - 1)], pNext = pts[Math.min(n - 1, i + 1)];
     const dx = pNext[0] - pPrev[0], dy = pNext[1] - pPrev[1];
     const l = Math.hypot(dx, dy) || 1;
-    const r = thickness * (i === n - 1 ? 0.88 : 1.0);
+    const r = thickness * puff * (i === n - 1 ? 0.88 : 1.0);
     left.push([pts[i][0] - (dy / l) * r, pts[i][1] + (dx / l) * r]);
     right.push([pts[i][0] + (dy / l) * r, pts[i][1] - (dx / l) * r]);
   }
@@ -342,7 +345,7 @@ function drawFerkTail(ctx, pts, thickness, opts) {
 
   brushPath(ctx, segs, {
     seed,
-    amp: 0.65,
+    amp: puffed ? 1.4 : 0.65,
     width: 2.6,
     color: pal.ink,
     fill: baseFill,
@@ -351,7 +354,7 @@ function drawFerkTail(ctx, pts, thickness, opts) {
     paintInside: (c) => {
       c.fillStyle = isTux ? washes.white : stripeInk;
       c.beginPath();
-      c.arc(tip[0], tip[1], thickness * (isTux ? 1.55 : 1.15), 0, Math.PI * 2);
+      c.arc(tip[0], tip[1], thickness * puff * (isTux ? 1.55 : 1.15), 0, Math.PI * 2);
       c.fill();
       if (!isTux && tabby) {
         for (let i = 1; i < n - 1; i++) {
@@ -387,6 +390,8 @@ export function createCatRenderer() {
     const stripeInk = coat === 'orange' ? (pal.orangeStripe || pal.ink) : pal.ink;
     const f = cat.dir >= 0 ? 1 : -1;
     const pose = cat.pose || 'sit';
+    const isAngry = (cat.anger || 0) >= 0.45 || (cat.rampageTimer || 0) > 0;
+    const isPuffed = (cat.rampageTimer || 0) > 0;
     const isResting = pose === 'nap' || pose === 'sit' || pose === 'pet' || pose === 'inspect' || pose === 'watch';
     const boil = isResting ? 0 : (cat.animFrame || Math.floor(t * 10)) % 3;
     const turn = clamp((cat.lookX || 0) * 0.85 + f * 0.24, -0.75, 0.75);
@@ -469,7 +474,7 @@ export function createCatRenderer() {
         : isStalk
           ? [[CX - f * 26, by - 6 + wigY], [CX - f * 44, by - 2 + tailWave * 0.4], [CX - f * 58, by - 4 + tailWave], [CX - f * 66, by - 12 + tailWave]]
           : [[CX - f * 24, by - 14], [CX - f * 38, by - 26], [CX - f * 44 + tailWave * 0.3, by - 42], [CX - f * 36 + tailWave * 0.6, by - 48]];
-      drawFerkTail(ctx, tPts, 4.3, { washes, pal, boil, seed: seed + 101, coat, tabby: cat.tabby });
+      drawFerkTail(ctx, tPts, 4.3, { washes, pal, boil, seed: seed + 101, coat, tabby: cat.tabby, puffed: isPuffed });
 
       // Stubby rounded stepping legs in crisp white paws
       const drawStubLeg = (lx, phase, lSeed) => {
@@ -521,8 +526,8 @@ export function createCatRenderer() {
       drawFerkHead(ctx, CX + f * 24, by - (isStalk ? 20 : 30) + headLagY, {
         dir: f, turn: f * 0.58 + (cat.lookX || 0) * 0.2,
         tilt: f * (isStalk ? 0.08 : (cat.headTilt || 0) * 0.5),
-        wide: pose === 'flee', focus: isStalk,
-        lookX: cat.lookX, lookY: cat.lookY, earPerch: pose === 'flee' ? -1 : isStalk ? -0.5 : 0.2,
+        wide: pose === 'flee', focus: isStalk, angry: isAngry,
+        lookX: cat.lookX, lookY: cat.lookY, earPerch: isAngry ? -1.1 : pose === 'flee' ? -1 : isStalk ? -0.5 : 0.2,
         coat, tabby: cat.tabby, collarDot: cat.collarDot, washes, pal, boil, seed: seed + 149, scale: 0.82,
       });
     } else if (pose === 'pounce' || pose === 'hop') {
@@ -534,7 +539,7 @@ export function createCatRenderer() {
       ctx.save();
       ctx.translate(CX, by);
       ctx.rotate(pitch);
-      drawFerkTail(ctx, [[0 - f * 24, 0], [0 - f * 44, -3], [0 - f * 60, -8]], 4.2, { washes, pal, boil, seed: seed + 161, coat, tabby: cat.tabby });
+      drawFerkTail(ctx, [[0 - f * 24, 0], [0 - f * 44, -3], [0 - f * 60, -8]], 4.2, { washes, pal, boil, seed: seed + 161, coat, tabby: cat.tabby, puffed: isPuffed });
       // Outstretched front & hind stubby paws in white + bicolor torso
       brushPath(ctx, [['M', f * 16, -2], ['Q', f * 36, -6, f * 38, 2], ['Q', f * 30, 8, f * 14, 6]], { seed: seed + 163, amp: 0.4, width: 2.5, color: pal.ink, fill: washes.white, closed: true, boil });
       brushPath(ctx, [['M', -f * 18, 2], ['Q', -f * 36, 6, -f * 36, 12], ['Q', -f * 26, 15, -f * 14, 8]], { seed: seed + 165, amp: 0.4, width: 2.5, color: pal.ink, fill: washes.white, closed: true, boil });
@@ -553,7 +558,7 @@ export function createCatRenderer() {
         },
       });
       drawFerkHead(ctx, f * 24, -14, {
-        dir: f, turn: f * 0.55, wide: true, coat, tabby: cat.tabby, collarDot: cat.collarDot,
+        dir: f, turn: f * 0.55, wide: true, angry: isAngry, earPerch: isAngry ? -1.1 : 0, coat, tabby: cat.tabby, collarDot: cat.collarDot,
         washes, pal, boil, seed: seed + 173, scale: 0.82,
       });
       ctx.restore();
@@ -564,7 +569,7 @@ export function createCatRenderer() {
 
       drawFerkTail(ctx, [
         [CX - f * 20, by - 8], [CX - f * 36, by - 16], [CX - f * 42, by - 32 + bob * 0.4], [CX - f * 34, by - 40 + bob * 0.5],
-      ], 4.3, { washes, pal, boil, seed: seed + 181, coat, tabby: cat.tabby });
+      ], 4.3, { washes, pal, boil, seed: seed + 181, coat, tabby: cat.tabby, puffed: isPuffed });
 
       if (isEat) {
         brushPath(ctx, [
@@ -608,7 +613,7 @@ export function createCatRenderer() {
         });
         brushPath(ctx, [['M', CX - 18, by + 2], ['L', CX + 18, by + 2]], { seed: seed + 195, amp: 0.45, width: 3.2, color: pal.ink });
         drawFerkHead(ctx, CX + f * 8, by - 66, {
-          dir: f, turn: f * 0.45, tilt: f * -0.1, coat, tabby: cat.tabby, collarDot: cat.collarDot,
+          dir: f, turn: f * 0.45, tilt: f * -0.1, angry: isAngry, earPerch: isAngry ? -1.1 : 0, coat, tabby: cat.tabby, collarDot: cat.collarDot,
           lookX: f * 0.5, lookY: -0.3, washes, pal, boil, seed: seed + 197, scale: 0.80,
         });
       }
@@ -630,7 +635,7 @@ export function createCatRenderer() {
         [CX - f * 41 - tailWag * 0.4, by - 20],
         [CX - f * 36 - tailWag * 0.8, by - 36],
         [CX - f * 44 - tailWag, by - 42],
-      ], 4.4, { washes, pal, boil, seed: seed + 201, coat, tabby: cat.tabby });
+      ], 4.4, { washes, pal, boil, seed: seed + 201, coat, tabby: cat.tabby, puffed: isPuffed });
 
       ctx.save();
       ctx.translate(CX, by);
@@ -691,11 +696,12 @@ export function createCatRenderer() {
         dir: f,
         turn: clamp(f * 0.28 + (cat.lookX || 0) * 0.42, -0.7, 0.7),
         tilt: hTilt,
-        sleepy: isPet || isGroom || (cat.blink || 0) > 0,
+        sleepy: !isAngry && (isPet || isGroom || (cat.blink || 0) > 0),
         wide: isStartled,
+        angry: isAngry,
         lookX: cat.lookX,
         lookY: cat.lookY,
-        earPerch: isStartled ? 1 : isPet ? -0.5 : 0,
+        earPerch: isAngry ? -1.1 : isStartled ? 1 : isPet ? -0.5 : 0,
         coat,
         tabby: cat.tabby,
         collarDot: cat.collarDot,
@@ -737,7 +743,7 @@ export function createCatRenderer() {
         cels.set(cat.id, entry);
       }
 
-      const poseKey = `${steppedFrame}:${cat.pose}:${cat.dir}:${(cat.blink || 0) > 0 ? 1 : 0}:${themeKey}`;
+      const poseKey = `${steppedFrame}:${cat.pose}:${cat.dir}:${(cat.blink || 0) > 0 ? 1 : 0}:${themeKey}:${(cat.anger || 0) >= 0.45 ? 1 : 0}:${(cat.rampageTimer || 0) > 0 ? 1 : 0}`;
       if (entry.lastKey !== poseKey) {
         entry.lastKey = poseKey;
         renderFerkCel(entry.ctx, cat, pal, steppedTime, themeKey);

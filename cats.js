@@ -1,5 +1,5 @@
 // Full-viewport @ferk248 Callipeg-inspired 2D animation simulation of Biscuit & Miso with storyboard margin props & click-noise AI.
-import { createCatRenderer } from './catart.js?v=13';
+import { createCatRenderer } from './catart.js?v=14';
 
 const PALETTES = {
   light: {
@@ -14,6 +14,7 @@ const PALETTES = {
     eyeYellow: '#e7df8a',
     paper: '#ffffff',
     paperBorder: 'rgba(28,27,26,0.28)',
+    angry: '#d64531',
     soft: 'rgba(28,27,26,0.34)',
     prop: 'rgba(98,144,170,0.46)',
     propFaint: 'rgba(98,144,170,0.22)',
@@ -31,6 +32,7 @@ const PALETTES = {
     eyeYellow: '#d6cc6e',
     paper: '#1c1b1a',
     paperBorder: 'rgba(236,234,226,0.30)',
+    angry: '#ef6452',
     soft: 'rgba(236,234,226,0.34)',
     prop: 'rgba(130,174,198,0.36)',
     propFaint: 'rgba(130,174,198,0.18)',
@@ -318,14 +320,22 @@ export function initBackgroundCats(canvas) {
     }
   }
 
-  const isOnHeist = (c) => c.goal === 'steal_word' || c.goal === 'bat_component' || c.goal === 'play_word' || !!c.carriedWord;
+  const isOnHeist = (c) => c.goal === 'steal_word' || c.goal === 'bat_component' || c.goal === 'play_word' || c.goal === 'rampage' || !!c.carriedWord;
   const noiseWaves = [];
   const heistSparks = [];
+  const clawMarks = [];
+  const spilledKibble = [];
+  let bowlsSpilled = false;
   const noise = { x: vw * 0.5, y: vh * 0.5, timer: 0, seq: 0 };
   let heistCount = 0;
 
   function spawnHeistSparks(x, y) {
     heistSparks.push({ x, y, age: 0, dur: 0.48 });
+  }
+
+  function spawnClawMark(x, y, dir = 1) {
+    if (clawMarks.length >= 28) clawMarks.shift();
+    clawMarks.push({ x, y, angle: dir * (0.28 + Math.random() * 0.25), dir, seed: Math.floor(Math.random() * 900) });
   }
 
   function makeCat(cfg) {
@@ -343,6 +353,7 @@ export function initBackgroundCats(canvas) {
       petCooldown: 0, startleCooldown: 0, treeCooldown: 0,
       mischiefCooldown: cfg.id === 'biscuit' ? 0.8 : 7.5,
       nextMischief: cfg.id === 'biscuit' ? 'steal_word' : 'bat_component',
+      anger: 0, rampageTimer: 0, disturbCooldown: 0, rampageStepTimer: 0, rampageKind: 'word',
       onTree: cfg.initialTree || 0, targetTree: 0, pendingGoal: null,
       carriedWord: null, targetWordEl: null, playWordRef: null,
       targetCompEl: null, targetCompAction: '', compBatted: false, carryPhase: 0,
@@ -412,12 +423,16 @@ export function initBackgroundCats(canvas) {
     if (mouse.speed > 40) mouse.lastMoveAge = 0;
 
     for (const c of cats) {
-      if (isOnHeist(c)) continue;
       const d = dist(c.x, c.y - 20 * c.scale, nx, ny);
+      if (d < 145 && mouse.speed > 420 && c.disturbCooldown <= 0) {
+        c.disturbCooldown = 0.35;
+        disturbCat(c, 0.34, nx, ny);
+      }
+      if (isOnHeist(c)) continue;
       if (d < 54 && mouse.speed >= 18 && mouse.speed <= 270) {
         c.petCharge = clamp(c.petCharge + 0.14, 0, 1.3);
         c.boredom = Math.max(0, c.boredom - 0.15);
-      } else if (d < 150 && mouse.speed > 920 && c.goal !== 'nap' && c.goal !== 'tree_nap' && c.goal !== 'flee' && c.goal !== 'startled' && c.startleCooldown <= 0 && c.onTree === 0) {
+      } else if (d < 150 && mouse.speed > 920 && c.goal !== 'nap' && c.goal !== 'tree_nap' && c.goal !== 'flee' && c.goal !== 'startled' && c.startleCooldown <= 0 && c.onTree === 0 && c.anger < 0.85) {
         const toward = (c.x - nx) * mouse.vx + (c.y - ny) * mouse.vy;
         if (toward > 0) startStartle(c, nx, ny);
       }
@@ -447,9 +462,10 @@ export function initBackgroundCats(canvas) {
     return { x: cat.x + f * 26 * sc, y: cat.y - 13 * sc, tilt: f * 0.08 };
   }
 
-  function stealWordNow(cat, el) {
+  function stealWordNow(cat, el, allowRampageCap = false) {
     if (!hasDom || !el || !el.isConnected || el.classList.contains('is-stolen')) return null;
-    if (stolenWords.length >= 2 || cat.carriedWord) return null;
+    const cap = allowRampageCap ? 18 : 6;
+    if (stolenWords.length >= cap || cat.carriedWord) return null;
     const text = (el.textContent || '').trim();
     if (!text) return null;
     const r = el.getBoundingClientRect();
@@ -574,93 +590,180 @@ export function initBackgroundCats(canvas) {
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
 
-  function applyComponentBat(el, action, cat) {
+  function applyComponentBat(el, action, cat, wreck = false) {
     if (!hasDom || !el || !el.isConnected) return;
     lastBattedEl = el;
     const br = el.getBoundingClientRect();
     spawnHeistSparks(br.left + br.width * 0.5, br.top + br.height * 0.5);
-    el.style.setProperty('--bat-rot', `${cat.dir * 8}deg`);
+    if (wreck) spawnClawMark(br.left + br.width * 0.5, br.top + br.height * 0.5, cat.dir);
+    el.style.setProperty('--bat-rot', `${cat.dir * (wreck ? 14 : 8)}deg`);
     el.classList.remove('cat-batted');
     void el.offsetWidth;
     el.classList.add('cat-batted');
     setTimeout(() => el.classList.remove('cat-batted'), 440);
 
+    const knockAskew = () => {
+      const prevDx = parseFloat(el.dataset.catDx || '0');
+      const prevDy = parseFloat(el.dataset.catDy || '0');
+      const prevRot = parseFloat(el.dataset.catRot || '0');
+      const stepX = wreck ? (14 + Math.random() * 12) : (6 + Math.random() * 6);
+      const stepY = wreck ? (6 + Math.random() * 12) : (2 + Math.random() * 4);
+      const stepR = wreck ? (10 + Math.random() * 10) : (5 + Math.random() * 6);
+      const nextDx = clamp(Math.round(prevDx + cat.dir * stepX), -46, 46);
+      const nextDy = clamp(Math.round(prevDy + stepY), -16, 42);
+      const nextRot = clamp(Math.round(prevRot + cat.dir * stepR), -28, 28);
+      el.dataset.catDx = String(nextDx);
+      el.dataset.catDy = String(nextDy);
+      el.dataset.catRot = String(nextRot);
+      el.style.setProperty('--cat-dx', `${nextDx}px`);
+      el.style.setProperty('--cat-dy', `${nextDy}px`);
+      el.style.setProperty('--cat-rot', `${nextRot}deg`);
+      el.classList.add('cat-knocked');
+    };
+
     if (action === 'click') {
       el.click();
-      cat.mark = '♪';
+      if (wreck) knockAskew();
+      cat.mark = wreck ? '#' : '♪';
       cat.markTimer = 0.95;
     } else if (action === 'theme') {
       lastThemeBat = simElapsed;
       el.click();
-      cat.mark = '!';
+      if (wreck) knockAskew();
+      cat.mark = wreck ? '#' : '!';
       cat.markTimer = 0.95;
-      startStartle(cat, cat.x + cat.dir * 18, cat.y);
+      if (!wreck) startStartle(cat, cat.x + cat.dir * 18, cat.y);
     } else if (action === 'dnp') {
       el.click();
-      cat.mark = '!';
+      if (wreck) knockAskew();
+      cat.mark = wreck ? '#' : '!';
       cat.markTimer = 0.9;
-      setTimeout(() => {
-        if (cat.goal !== 'nap') startStartle(cat, vw - 40, vh - 40);
-      }, 260);
+      if (!wreck) {
+        setTimeout(() => {
+          if (cat.goal !== 'nap' && cat.rampageTimer <= 0) startStartle(cat, vw - 40, vh - 40);
+        }, 260);
+      }
     } else {
-      const dx = cat.dir * (6 + Math.round(Math.random() * 6));
-      const dy = 2 + Math.round(Math.random() * 4);
-      const rot = cat.dir * (5 + Math.round(Math.random() * 6));
-      el.style.setProperty('--cat-dx', `${dx}px`);
-      el.style.setProperty('--cat-dy', `${dy}px`);
-      el.style.setProperty('--cat-rot', `${rot}deg`);
-      el.classList.add('cat-knocked');
-      cat.mark = '♪';
+      knockAskew();
+      cat.mark = wreck ? '#' : '♪';
       cat.markTimer = 0.85;
-      const restoreKnock = () => {
-        el.classList.remove('cat-knocked');
-        el.style.removeProperty('--cat-dx');
-        el.style.removeProperty('--cat-dy');
-        el.style.removeProperty('--cat-rot');
-      };
-      const tId = setTimeout(restoreKnock, 5500);
-      const onUserTouch = () => { clearTimeout(tId); restoreKnock(); };
-      el.addEventListener('pointerenter', onUserTouch, { once: true });
-      el.addEventListener('focus', onUserTouch, { once: true });
     }
+  }
+
+  function startRampage(cat) {
+    cat.rampageTimer = 10.5;
+    cat.anger = 1.0;
+    cat.mark = '#';
+    cat.markTimer = 2.0;
+    cat.rampageStepTimer = 0;
+    cat.rampageKind = 'word';
+    cat.targetWordEl = null;
+    cat.targetCompEl = null;
+    if (cat.carriedWord) dropCarriedWord(cat, cat.dir * 160, -180);
+    spawnHeistSparks(cat.x, cat.y - 20);
+    spawnClawMark(cat.x, cat.y - 10, cat.dir);
+    if (cat.onTree > 0) startHopDown(cat, 'rampage');
+    else setGoal(cat, 'rampage', 10.0, 12.5, {}, true);
+  }
+
+  function disturbCat(cat, amount, fromX, fromY) {
+    if (!cat || cat.rampageTimer > 0) return;
+    cat.anger = clamp(cat.anger + amount, 0, 1);
+    if (cat.anger >= 0.42) {
+      cat.mark = '#';
+      cat.markTimer = 1.2;
+    }
+    if (cat.anger >= 0.85) {
+      startRampage(cat);
+      return;
+    }
+    void fromX;
+    void fromY;
+  }
+
+  function pickRampageTarget(cat) {
+    cat.rampageKind = cat.rampageKind === 'word' ? 'comp' : 'word';
+    if (hasDom && cat.rampageKind === 'word') {
+      const words = [];
+      for (const el of wordSpans) {
+        if (!el.isConnected || el.classList.contains('is-stolen')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 10 && r.height > 8 && r.top >= 40 && r.bottom <= vh - 36 && r.left >= 24 && r.right <= vw - 24) {
+          words.push({ el, rect: r });
+        }
+      }
+      if (words.length) {
+        const pick = words[Math.floor(Math.random() * words.length)];
+        return { kind: 'word', el: pick.el, x: pick.rect.left + pick.rect.width * 0.5, y: pick.rect.bottom + 8 };
+      }
+    }
+    if (hasDom) {
+      const comps = [];
+      const addComp = (el, action) => {
+        if (!el || !el.isConnected || el === cat.targetCompEl) return;
+        const r = el.getBoundingClientRect();
+        if (r.width > 8 && r.height > 8 && r.top >= 18 && r.bottom <= vh - 18 && r.left >= 18 && r.right <= vw - 18) {
+          comps.push({ el, action, rect: r });
+        }
+      };
+      document.querySelectorAll('.tone-btn:not(.is-active), #status-btn').forEach((el) => addComp(el, Math.random() < 0.6 ? 'click' : 'knock'));
+      document.querySelectorAll('h1, .ul-link, .brand, .career-org, .career-dates, .nav-links a, #dnp-btn').forEach((el) => addComp(el, 'knock'));
+      const themeBtn = document.querySelector('#theme-btn');
+      if (themeBtn) {
+        const canFlipTheme = (simElapsed - lastThemeBat > 30) && (simElapsed - lastUserThemeToggle > 12);
+        addComp(themeBtn, canFlipTheme && Math.random() < 0.45 ? 'theme' : 'knock');
+      }
+      if (comps.length) {
+        const pick = comps[Math.floor(Math.random() * comps.length)];
+        return { kind: 'comp', el: pick.el, action: pick.action, x: pick.rect.left + pick.rect.width * 0.5, y: pick.rect.bottom + 10 };
+      }
+    }
+    const pt = clampPageTarget(60 + Math.random() * (vw - 120), 90 + Math.random() * (vh - 120));
+    return { kind: 'spot', x: pt.x, y: pt.y };
   }
 
   // Clicking empty whitespace emits acoustic noise; clicking a word dispatches a word heist; clicking a stolen gap restores it.
   window.addEventListener('pointerdown', (e) => {
     const tEl = e.target;
+    const rawPtX = clamp(e.clientX, 24, vw - 24), rawPtY = clamp(e.clientY, 24, vh - 20);
     if (hasDom && tEl && tEl.closest) {
       const stolenEl = tEl.closest('.cat-word.is-stolen');
       if (stolenEl) {
         const match = stolenWords.find((w) => w.el === stolenEl);
         if (match) startReturnWord(match);
+        const nearest = dist(miso.x, miso.y, rawPtX, rawPtY) <= dist(biscuit.x, biscuit.y, rawPtX, rawPtY) ? miso : biscuit;
+        if (nearest.disturbCooldown <= 0) {
+          nearest.disturbCooldown = 0.25;
+          disturbCat(nearest, 0.28, rawPtX, rawPtY);
+        }
         return;
       }
       if (tEl.closest('a,button,input,textarea,select,.tone-switch')) return;
     }
 
-    const ptX = clamp(e.clientX, 24, vw - 24), ptY = clamp(e.clientY, 24, vh - 20);
+    const ptX = rawPtX, ptY = rawPtY;
     const looseHit = stolenWords.find((w) => w.state === 'loose' && dist(ptX, ptY, w.x, w.y) < 34);
     if (looseHit) {
       const dirX = looseHit.x >= ptX ? 1 : -1;
       looseHit.vx = dirX * (130 + Math.random() * 80);
       looseHit.vy = -180;
       looseHit.vAngle = dirX * 6;
-      const awake = cats.filter((c) => !c.carriedWord && c.pose !== 'nap' && c.goal !== 'flee' && c.goal !== 'startled');
+      const awake = cats.filter((c) => !c.carriedWord && c.pose !== 'nap' && c.goal !== 'flee' && c.goal !== 'startled' && c.rampageTimer <= 0);
       const actor = awake[0] || cats[0];
-      if (actor && actor.onTree === 0) {
+      if (actor && actor.onTree === 0 && actor.rampageTimer <= 0) {
         setGoal(actor, 'play_word', 2.8, 5.5, { playWordRef: looseHit }, true);
       }
       return;
     }
 
-    if (hasDom && !reduceMotion && tEl && tEl.closest && stolenWords.length < 2) {
+    if (hasDom && !reduceMotion && tEl && tEl.closest && stolenWords.length < 6) {
       const wordEl = tEl.closest('.cat-word:not(.is-stolen)');
       if (wordEl) {
         const wr = wordEl.getBoundingClientRect();
         const tx = wr.left + wr.width * 0.5, ty = wr.bottom + 8;
         noiseWaves.push({ x: ptX, y: ptY, age: 0, dur: 0.75 });
         noise.x = ptX; noise.y = ptY; noise.timer = 3.2; noise.seq += 1;
-        const pool = cats.filter((c) => !c.carriedWord && c.goal !== 'flee' && c.goal !== 'startled' && c.goal !== 'hop_up' && c.goal !== 'hop_down');
+        const pool = cats.filter((c) => !c.carriedWord && c.rampageTimer <= 0 && c.goal !== 'flee' && c.goal !== 'startled' && c.goal !== 'hop_up' && c.goal !== 'hop_down');
         const actor = pool.find((c) => c.id === 'biscuit' && c.goal !== 'eat')
           || pool.find((c) => c.pose !== 'nap')
           || pool[0];
@@ -679,8 +782,15 @@ export function initBackgroundCats(canvas) {
     noise.x = ptX; noise.y = ptY; noise.timer = 4.6; noise.seq += 1;
 
     for (const c of cats) {
-      if (isOnHeist(c)) continue;
       const dNoise = dist(c.x, c.y - 16 * c.scale, ptX, ptY);
+      if (dNoise < 180 && c.disturbCooldown <= 0) {
+        c.disturbCooldown = 0.25;
+        disturbCat(c, 0.44, ptX, ptY);
+      } else if (dNoise < 280 && c.disturbCooldown <= 0) {
+        c.disturbCooldown = 0.25;
+        disturbCat(c, 0.20, ptX, ptY);
+      }
+      if (isOnHeist(c)) continue;
       c.boredom = Math.max(0, c.boredom - 0.35);
 
       if (dNoise < 115) {
@@ -820,6 +930,8 @@ export function initBackgroundCats(canvas) {
       }
     } else if (goal === 'steal_word' || goal === 'play_word' || goal === 'bat_component') {
       setPose(cat, 'walk', 0.55, force);
+    } else if (goal === 'rampage') {
+      setPose(cat, 'zoomies', 0.65, force);
     } else if (goal === 'hunt_cursor' || goal === 'play_chase') {
       setPose(cat, 'stalk', 0.75, force);
     } else if (goal === 'watch_cursor' || goal === 'watch_noise' || goal === 'sit') {
@@ -837,7 +949,7 @@ export function initBackgroundCats(canvas) {
     if (cat.poseHold > 0 && cat.goal !== 'flee' && cat.goal !== 'startled') return;
     if (cat.goal === 'hop_up' || cat.goal === 'hop_down') return;
     if (cat.carriedWord) return;
-    if ((cat.goal === 'steal_word' || cat.goal === 'bat_component' || cat.goal === 'play_word') && cat.goalElapsed < cat.maxDuration) return;
+    if ((cat.goal === 'steal_word' || cat.goal === 'bat_component' || cat.goal === 'play_word' || cat.goal === 'rampage') && cat.goalElapsed < cat.maxDuration) return;
     const isHysteresis = cat.goalElapsed < cat.minDuration;
     if (isHysteresis && cat.goal !== 'flee' && cat.goal !== 'startled') return;
 
@@ -861,7 +973,7 @@ export function initBackgroundCats(canvas) {
       hunt_cursor: cat.onTree === 0 && mouse.inside && cat.hunterBias > 0.4 && dMouse > 115 && dMouse < 340 && mouse.lastMoveAge < 2.2 && mouse.speed < 440 && cat.energy > 0.46 && cat.trust > 0.45
         ? (0.56 + cat.curiosity * 0.38) * cat.hunterBias * (1 - cat.boredom * 0.7) : 0,
       play_word: looseWord && !cat.carriedWord ? 0.92 : 0,
-      steal_word: canMischief && !cat.carriedWord && stolenWords.length < 2 && wordSpans.length > 0 && cat.energy > 0.34
+      steal_word: canMischief && !cat.carriedWord && stolenWords.length < 6 && wordSpans.length > 0 && cat.energy > 0.34
         ? (cat.nextMischief === 'steal_word' ? 0.92 : 0.72) + cat.curiosity * 0.12 : 0,
       bat_component: canMischief && !cat.carriedWord && cat.energy > 0.34
         ? (cat.nextMischief === 'bat_component' ? 0.92 : 0.72) + cat.curiosity * 0.12 : 0,
@@ -1001,6 +1113,8 @@ export function initBackgroundCats(canvas) {
     if (cat.startleCooldown > 0) cat.startleCooldown -= dt;
     if (cat.treeCooldown > 0) cat.treeCooldown -= dt;
     if (cat.mischiefCooldown > 0) cat.mischiefCooldown -= dt;
+    if (cat.disturbCooldown > 0) cat.disturbCooldown -= dt;
+    if (cat.rampageTimer <= 0 && cat.anger > 0) cat.anger = Math.max(0, cat.anger - dt * 0.022);
     if (cat.noiseGlanceTimer > 0) cat.noiseGlanceTimer -= dt;
     cat.pomSwing *= Math.pow(0.25, dt);
 
@@ -1088,8 +1202,8 @@ export function initBackgroundCats(canvas) {
         if (cat.pendingGoal) {
           const pg = cat.pendingGoal;
           cat.pendingGoal = null;
-          const durMin = pg.goal === 'steal_word' ? 9.0 : pg.goal === 'bat_component' ? 8.5 : pg.goal === 'play_word' ? 3.5 : pg.goal.includes('nap') ? 6 : 2.5;
-          const durMax = pg.goal === 'steal_word' ? 16.0 : pg.goal === 'bat_component' ? 14.0 : pg.goal === 'play_word' ? 7.5 : pg.goal.includes('nap') ? 15 : 5.5;
+          const durMin = pg.goal === 'rampage' ? 10.0 : pg.goal === 'steal_word' ? 9.0 : pg.goal === 'bat_component' ? 8.5 : pg.goal === 'play_word' ? 3.5 : pg.goal.includes('nap') ? 6 : 2.5;
+          const durMax = pg.goal === 'rampage' ? 12.5 : pg.goal === 'steal_word' ? 16.0 : pg.goal === 'bat_component' ? 14.0 : pg.goal === 'play_word' ? 7.5 : pg.goal.includes('nap') ? 15 : 5.5;
           setGoal(cat, pg.goal, durMin, durMax, pg.extra || {}, true);
         } else {
           setGoal(cat, 'sit', 2.5, 4.5, {}, true);
@@ -1373,6 +1487,94 @@ export function initBackgroundCats(canvas) {
           }
         }
       }
+    } else if (cat.goal === 'rampage') {
+      cat.rampageTimer -= dt;
+      cat.rampageStepTimer -= dt;
+      cat.mark = '#';
+      cat.markTimer = Math.max(cat.markTimer, 0.4);
+      setPose(cat, 'zoomies', 0.65);
+
+      if ((!cat.targetWordEl && !cat.targetCompEl) || cat.rampageStepTimer <= 0) {
+        const tgt = pickRampageTarget(cat);
+        cat.targetWordEl = tgt.kind === 'word' ? tgt.el : null;
+        cat.targetCompEl = tgt.kind === 'comp' ? tgt.el : null;
+        cat.targetCompAction = tgt.action || 'knock';
+        cat.targetX = tgt.x;
+        cat.targetY = tgt.y;
+        cat.rampageStepTimer = 2.4;
+      }
+
+      let tx = cat.targetX, ty = cat.targetY;
+      if (cat.targetWordEl) {
+        if (!cat.targetWordEl.isConnected || cat.targetWordEl.classList.contains('is-stolen')) {
+          cat.targetWordEl = null;
+        } else {
+          const r = cat.targetWordEl.getBoundingClientRect();
+          tx = r.left + r.width * 0.5;
+          ty = r.bottom + 8;
+        }
+      } else if (cat.targetCompEl) {
+        if (!cat.targetCompEl.isConnected) {
+          cat.targetCompEl = null;
+        } else {
+          const r = cat.targetCompEl.getBoundingClientRect();
+          tx = r.left + r.width * 0.5;
+          ty = r.bottom + 10;
+        }
+      }
+
+      const pt = clampPageTarget(tx, ty);
+      const d = dist(cat.x, cat.y, pt.x, pt.y);
+      if (d > 34) {
+        const sp = cat.speed * 2.55;
+        cat.x += ((pt.x - cat.x) / d) * sp * dt;
+        cat.y += ((pt.y - cat.y) / d) * sp * dt;
+        if (Math.abs(pt.x - cat.x) > 16) setDir(cat, pt.x >= cat.x ? 1 : -1);
+        cat.walkPhase += dt * (sp * 0.1);
+      } else {
+        if (cat.targetWordEl && !cat.targetWordEl.classList.contains('is-stolen')) {
+          const w = stealWordNow(cat, cat.targetWordEl, true);
+          if (w) {
+            dropCarriedWord(cat, (Math.random() < 0.5 ? -1 : 1) * (180 + Math.random() * 140), -210 - Math.random() * 80);
+          }
+          spawnClawMark(cat.x, cat.y - 14, cat.dir);
+          cat.targetWordEl = null;
+        } else if (cat.targetCompEl) {
+          applyComponentBat(cat.targetCompEl, cat.targetCompAction || 'knock', cat, true);
+          cat.targetCompEl = null;
+        } else {
+          spawnClawMark(cat.x, cat.y - 14, cat.dir);
+        }
+        cat.rampageStepTimer = 0;
+      }
+
+      if (!bowlsSpilled && dist(cat.x, cat.y, props.bowls.x, props.bowls.y) < 82) {
+        bowlsSpilled = true;
+        spawnHeistSparks(props.bowls.x, props.bowls.y);
+        for (let i = 0; i < 14; i++) {
+          spilledKibble.push({
+            x: props.bowls.foodX + (Math.random() - 0.5) * 68,
+            y: props.bowls.y + (Math.random() - 0.3) * 26,
+            r: 1.8 + Math.random() * 1.4,
+            seed: i * 17,
+          });
+        }
+      }
+
+      if (dist(cat.x, cat.y, other.x, other.y) < 115 && other.rampageTimer <= 0 && other.disturbCooldown <= 0) {
+        other.disturbCooldown = 1.0;
+        disturbCat(other, 0.45, cat.x, cat.y);
+      }
+
+      if (cat.rampageTimer <= 0) {
+        cat.rampageTimer = 0;
+        cat.anger = 0.25;
+        cat.energy = 0.30;
+        cat.mischiefCooldown = 6.0;
+        cat.targetWordEl = null;
+        cat.targetCompEl = null;
+        setGoal(cat, 'groom', 2.2, 3.8);
+      }
     } else if (cat.goal === 'nap' || cat.goal === 'cuddle_nap') {
       const d = dist(cat.x, cat.y, cat.targetX, cat.targetY);
       if (!cat.arrived && d <= 16) cat.arrived = true;
@@ -1452,9 +1654,9 @@ export function initBackgroundCats(canvas) {
           w.vx *= Math.pow(0.55, dt);
           w.vAngle *= Math.pow(0.45, dt);
         }
-        if (w.x < 36) { w.x = 36; w.vx = Math.abs(w.vx) * 0.7; w.vAngle = -w.vAngle; }
-        if (w.x > vw - 36) { w.x = vw - 36; w.vx = -Math.abs(w.vx) * 0.7; w.vAngle = -w.vAngle; }
-        if (w.looseAge >= w.maxLooseAge) startReturnWord(w);
+        const halfW = Math.max(36, (w.width || 60) * 0.5 + 8);
+        if (w.x < halfW) { w.x = halfW; w.vx = Math.abs(w.vx) * 0.7; w.vAngle = -w.vAngle; }
+        if (w.x > vw - halfW) { w.x = vw - halfW; w.vx = -Math.abs(w.vx) * 0.7; w.vAngle = -w.vAngle; }
       } else if (w.state === 'returning') {
         w.returnT = Math.min(1, w.returnT + dt / 0.55);
         const ease = smoothstep(w.returnT);
@@ -1531,24 +1733,36 @@ export function initBackgroundCats(canvas) {
     }
     ctx.restore();
 
-    // 2. Food & water bowls.
+    // 2. Food & water bowls (tilted + scattered pellets when kicked during a rampage).
     ctx.save();
     ctx.globalAlpha = propAlpha(props.bowls.x, props.bowls.y);
     for (const [bx, isFood] of [[props.bowls.foodX, true], [props.bowls.waterX, false]]) {
       const by = props.bowls.y;
+      ctx.save();
+      if (isFood && bowlsSpilled) {
+        ctx.translate(bx, by + 4);
+        ctx.rotate(-0.34);
+        ctx.translate(-bx, -(by + 4));
+      }
       inkStroke(ctx, [
         ['M', bx - 13 * s, by], ['L', bx - 10 * s, by + 9 * s],
         ['Q', bx, by + 12 * s, bx + 10 * s, by + 9 * s], ['L', bx + 13 * s, by],
       ], { seed: isFood ? 31 : 35, amp: 0.3, width: 1.35, color: pal.prop, fill: pal.bg });
       inkBlob(ctx, bx, by, 13 * s, 4.5 * s, { seed: isFood ? 32 : 36, amp: 0.25, width: 1.35, color: pal.prop, fill: pal.bg });
-      if (isFood) {
+      if (isFood && !bowlsSpilled) {
         for (const ox of [-4, 0, 4]) {
           inkBlob(ctx, bx + ox * s, by - 1 * s, 2.1 * s, 1.5 * s, { seed: 40 + ox, amp: 0.15, width: 1.0, color: pal.prop });
         }
-      } else {
+      } else if (!isFood) {
         inkStroke(ctx, [['M', bx - 7 * s, by + 0.5], ['Q', bx, by + 2.2 * s, bx + 7 * s, by + 0.5]], {
           seed: 47, amp: 0.2, width: 0.95, color: pal.propFaint,
         });
+      }
+      ctx.restore();
+    }
+    if (bowlsSpilled) {
+      for (const k of spilledKibble) {
+        inkBlob(ctx, k.x, k.y, k.r * s, k.r * 0.72 * s, { seed: k.seed, amp: 0.15, width: 1.0, color: pal.prop, fill: pal.bg });
       }
     }
     ctx.restore();
@@ -1659,6 +1873,18 @@ export function initBackgroundCats(canvas) {
       }
     }
 
+    // Draw persistent rampage claw marks behind cats.
+    for (const cm of clawMarks) {
+      ctx.save();
+      ctx.globalAlpha = 0.26;
+      ctx.translate(cm.x, cm.y);
+      ctx.rotate(cm.angle);
+      for (const oy of [-5, 0, 5]) {
+        inkStroke(ctx, [['M', -13, oy], ['Q', 0, oy - 2, 13, oy + 1]], { seed: cm.seed + oy, amp: 0.3, width: 1.65, color: pal.ink });
+      }
+      ctx.restore();
+    }
+
     const items = [
       { cat: miso, y: miso.onTree > 0 ? props.tree.baseY + 200 : miso.y },
       { cat: biscuit, y: biscuit.onTree > 0 ? props.tree.baseY + 200 : biscuit.y },
@@ -1674,10 +1900,17 @@ export function initBackgroundCats(canvas) {
         drawStolenWord(c.carriedWord, pal);
       }
 
-      if (c.markTimer > 0 && c.mark) {
-        ctx.globalAlpha = c.renderAlpha * clamp(c.markTimer * 1.4, 0, 1);
+      if (c.rampageTimer > 0 || (c.markTimer > 0 && c.mark)) {
+        const showAnger = c.rampageTimer > 0 || c.mark === '#';
+        ctx.globalAlpha = c.renderAlpha * clamp((c.rampageTimer > 0 ? 1 : c.markTimer * 1.4), 0, 1);
         const mx = c.x + c.dir * 8, my = c.y - 68 * c.scale;
-        if (c.mark === '!') {
+        if (showAnger) {
+          const ac = pal.angry || pal.ink;
+          inkStroke(ctx, [['M', mx - 7, my - 8], ['Q', mx - 2, my - 4, mx - 7, my]], { seed: 411, amp: 0.15, width: 2.0, color: ac });
+          inkStroke(ctx, [['M', mx + 7, my - 8], ['Q', mx + 2, my - 4, mx + 7, my]], { seed: 412, amp: 0.15, width: 2.0, color: ac });
+          inkStroke(ctx, [['M', mx - 4, my - 11], ['Q', mx, my - 6, mx + 4, my - 11]], { seed: 413, amp: 0.15, width: 2.0, color: ac });
+          inkStroke(ctx, [['M', mx - 4, my + 3], ['Q', mx, my - 2, mx + 4, my + 3]], { seed: 414, amp: 0.15, width: 2.0, color: ac });
+        } else if (c.mark === '!') {
           inkStroke(ctx, [['M', mx, my - 10], ['L', mx, my - 2]], { seed: 401, amp: 0.25, width: 1.9, color: pal.ink });
           inkBlob(ctx, mx, my + 2.5, 1.3, 1.3, { seed: 402, amp: 0.1, width: 1, color: pal.ink, fill: pal.ink });
         } else if (c.mark === '♪') {
