@@ -710,11 +710,71 @@ export function createCatRenderer() {
     }
   }
 
+  const SPRITE_CELL = 192;
+  const SPRITE_FOOT = 174;
+  const sprites = {};
+
+  function loadSprite(key, src) {
+    if (typeof Image === 'undefined' || typeof document === 'undefined' || !document.createElement) return;
+    const img = new Image();
+    const entry = { img, darkCanvas: null, ready: false };
+    img.onload = () => {
+      const dc = document.createElement('canvas');
+      dc.width = img.naturalWidth || SPRITE_CELL * 4;
+      dc.height = img.naturalHeight || SPRITE_CELL * 4;
+      const g = dc.getContext('2d');
+      g.shadowColor = 'rgba(236,234,226,0.92)';
+      g.shadowBlur = 2.6;
+      for (const ox of [-1.5, 0, 1.5]) {
+        g.drawImage(img, ox, 0, dc.width, dc.height);
+      }
+      g.shadowBlur = 0;
+      g.shadowColor = 'transparent';
+      g.drawImage(img, 0, 0, dc.width, dc.height);
+      entry.darkCanvas = dc;
+      entry.ready = true;
+    };
+    img.src = src;
+    sprites[key] = entry;
+  }
+
+  loadSprite('orange', './assets/biscuit_sheet.png?v=15');
+  loadSprite('tuxedo', './assets/miso_sheet.png?v=15');
+
+  function pickSpriteCell(cat, t) {
+    const pose = cat.pose || 'sit';
+    const isRampage = (cat.rampageTimer || 0) > 0;
+    const isAngry = (cat.anger || 0) >= 0.45 || isRampage;
+    if (pose === 'nap') {
+      return [2 + (Math.floor(t * 0.9 + (cat.seed || 0)) % 2), 1];
+    }
+    if (pose === 'rampage' || (isRampage && (pose === 'zoomies' || pose === 'flee' || pose === 'walk'))) {
+      const i = Math.floor(((cat.walkPhase || 0) / (Math.PI * 0.6)) % 2 + 2) % 2;
+      return [2 + i, 3];
+    }
+    if (pose === 'walk' || pose === 'flee' || pose === 'zoomies') {
+      if (isAngry && (pose === 'flee' || pose === 'zoomies')) {
+        const i = Math.floor(((cat.walkPhase || 0) / (Math.PI * 0.6)) % 2 + 2) % 2;
+        return [2 + i, 3];
+      }
+      const fIdx = Math.floor(((cat.walkPhase || 0) / (Math.PI * 0.5)) % 4 + 4) % 4;
+      return [fIdx, 0];
+    }
+    if (pose === 'pounce' || pose === 'hop') return [2, 2];
+    if (pose === 'stalk' || pose === 'wiggle') return [1, 2];
+    if (pose === 'reach') return [0, 2];
+    if (pose === 'eat' || pose === 'groom') return [3, 2];
+    if (pose === 'scratch' || pose === 'startled') return [0, 3];
+    if (isAngry) return [1, 3];
+    if (pose === 'pet' || (cat.blink || 0) > 0) return [1, 1];
+    return [0, 1];
+  }
+
   return {
     drawCat(mainCtx, cat, pal, t, themeKey) {
       const steppedFrame = cat.animFrame !== undefined ? cat.animFrame : Math.floor(t * 10);
       const steppedTime = steppedFrame / 10;
-      const drawSize = 148 * (cat.scale || 1.0);
+      const sc = cat.scale || 1.0;
 
       // Headless / stub-canvas fast path (e.g., jsc 1200-frame anti-flicker harness without document.createElement).
       if (typeof document === 'undefined' || !document.createElement) {
@@ -735,6 +795,60 @@ export function createCatRenderer() {
         return;
       }
 
+      const coat = cat.coat || (cat.tabby ? 'orange' : 'tuxedo');
+      const sp = sprites[coat];
+      if (sp && sp.ready) {
+        const sheet = (themeKey === 'dark' && sp.darkCanvas) ? sp.darkCanvas : sp.img;
+        const [col, row] = pickSpriteCell(cat, steppedTime);
+        const pose = cat.pose || 'sit';
+        const isRampage = (cat.rampageTimer || 0) > 0;
+        const f = cat.dir >= 0 ? 1 : -1;
+        const seed = cat.seed || 17;
+        const spriteSize = 104 * sc;
+        let sqX = 1, sqY = 1, liftY = 0, rot = 0;
+
+        if (pose === 'nap') {
+          const b = Math.sin(steppedTime * 1.45 + seed) * 0.025;
+          sqY = 1 + b;
+          sqX = 1 - b * 0.5;
+        } else if (pose === 'walk' || pose === 'flee' || pose === 'zoomies' || pose === 'rampage') {
+          liftY = Math.abs(Math.sin(cat.walkPhase || 0)) * (pose === 'zoomies' || isRampage ? 5 : 2.5) * sc;
+        } else if (pose === 'wiggle') {
+          sqX = 1 + Math.sin(steppedTime * 28) * 0.04;
+          sqY = 1 - Math.sin(steppedTime * 28) * 0.035;
+        } else if (pose === 'pounce' || pose === 'hop') {
+          const pt = clamp(cat.pounceT || 0.4, 0, 1);
+          liftY = 4 * pt * (1 - pt) * 28 * sc;
+          rot = lerp(-0.22, 0.18, pt) * f;
+        } else if (pose === 'startled') {
+          liftY = 12 * sc;
+          sqX = 0.94;
+          sqY = 1.07;
+        } else if (pose === 'scratch') {
+          liftY = Math.abs(Math.sin(steppedTime * 11 + seed)) * 4 * sc;
+        } else if (pose === 'eat') {
+          sqY = 1 + Math.sin(steppedTime * 10 + seed) * 0.025;
+        } else if (pose === 'pet') {
+          sqX = 1.04;
+          sqY = 0.96;
+        }
+
+        const footRatio = SPRITE_FOOT / SPRITE_CELL;
+        mainCtx.save();
+        mainCtx.translate(cat.x, cat.y + 10 * sc - liftY);
+        if (rot) mainCtx.rotate(rot);
+        mainCtx.scale(f * sqX, sqY);
+        mainCtx.drawImage(
+          sheet,
+          col * SPRITE_CELL, row * SPRITE_CELL, SPRITE_CELL, SPRITE_CELL,
+          -spriteSize * 0.5, -spriteSize * footRatio, spriteSize, spriteSize
+        );
+        mainCtx.restore();
+        return;
+      }
+
+      // Procedural fallback for the brief moment while sprite sheets load.
+      const drawSize = 148 * sc;
       let entry = cels.get(cat.id);
       if (!entry) {
         const cCanvas = document.createElement('canvas');
@@ -753,7 +867,7 @@ export function createCatRenderer() {
       mainCtx.drawImage(
         entry.canvas,
         cat.x - drawSize * 0.5,
-        (cat.y + 10 * (cat.scale || 1)) - drawSize * footYRatio,
+        (cat.y + 10 * sc) - drawSize * footYRatio,
         drawSize,
         drawSize
       );

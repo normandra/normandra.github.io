@@ -1,5 +1,5 @@
 // Full-viewport @ferk248 Callipeg-inspired 2D animation simulation of Biscuit & Miso with storyboard margin props & click-noise AI.
-import { createCatRenderer } from './catart.js?v=14';
+import { createCatRenderer } from './catart.js?v=15';
 
 const PALETTES = {
   light: {
@@ -454,12 +454,12 @@ export function initBackgroundCats(canvas) {
     const f = cat.dir >= 0 ? 1 : -1;
     const p = cat.pose || 'sit';
     if (p === 'walk' || p === 'flee' || p === 'zoomies' || p === 'stalk' || p === 'wiggle') {
-      return { x: cat.x + f * 32 * sc, y: cat.y - (p === 'stalk' || p === 'wiggle' ? -1 : 1) * sc, tilt: f * 0.14 };
+      return { x: cat.x + f * 36 * sc, y: cat.y - (p === 'stalk' || p === 'wiggle' ? 8 : 16) * sc, tilt: f * 0.14 };
     }
     if (p === 'pounce' || p === 'hop') {
-      return { x: cat.x + f * 30 * sc, y: cat.y - 12 * sc, tilt: -f * 0.12 };
+      return { x: cat.x + f * 36 * sc, y: cat.y - 30 * sc, tilt: -f * 0.12 };
     }
-    return { x: cat.x + f * 26 * sc, y: cat.y - 13 * sc, tilt: f * 0.08 };
+    return { x: cat.x + f * 30 * sc, y: cat.y - 28 * sc, tilt: f * 0.08 };
   }
 
   function stealWordNow(cat, el, allowRampageCap = false) {
