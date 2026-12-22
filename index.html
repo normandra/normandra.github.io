@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Norman Mahendra</title>
-<meta name="description" content="Norman Mahendra — Software engineer at Google. Career notes and two ink cats wandering the margins." />
+<meta name="description" content="Norman Mahendra — Software engineer at Google." />
 <meta name="author" content="Norman Mahendra" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -14,7 +14,7 @@
 document.documentElement.classList.add('js-ready');
 if (localStorage.getItem('nm_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 </script>
-<link rel="stylesheet" href="./styles.css?v=15" />
+<link rel="stylesheet" href="./styles.css?v=16" />
 </head>
 <body>
 <div id="scroll-line" class="scroll-line" aria-hidden="true"></div>
@@ -23,17 +23,16 @@ if (localStorage.getItem('nm_theme') === 'dark') document.documentElement.datase
 <a class="brand" href="#top">normandra</a>
 <nav class="nav-links" aria-label="Main">
 <a href="#career">career</a>
-<a href="#contact">say hi</a>
+<a href="#contact">contact</a>
 <button id="theme-btn" class="theme-btn" type="button" aria-label="Toggle color theme" aria-pressed="false">☾</button>
 </nav>
 </header>
 <main id="top" class="wrap">
 <section class="hero reveal">
-<button id="status-btn" class="status-btn" type="button" title="Click for another status">finally updated after ~12 years</button>
 <h1>Norman Mahendra</h1>
 <p class="hero-role">Software engineer at Google.</p>
 <p class="hero-copy">
-For over a decade this URL was a Bootstrap template apologizing for being unfinished. Now it’s a quiet page about my career — and two ink cats wandering the margins.
+Software engineer based in Poland. Previously built payment systems at Zalando, co-founded erganto, and worked on real-time mobile computer vision at DCAITI.
 </p>
 <div class="link-row">
 <a class="ul-link" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -45,11 +44,6 @@ For over a decade this URL was a Bootstrap template apologizing for being unfini
 <section id="career" class="section reveal" aria-labelledby="career-heading">
 <div class="section-head">
 <h2 id="career-heading" class="section-label">Career</h2>
-<div class="tone-switch" role="group" aria-label="Career description tone">
-<button class="tone-btn is-active" type="button" data-tone="minimal" aria-pressed="true">Minimal</button>
-<button class="tone-btn" type="button" data-tone="honest" aria-pressed="false">Honest</button>
-<button class="tone-btn" type="button" data-tone="linkedin" aria-pressed="false">LinkedIn</button>
-</div>
 </div>
 <div id="career-timeline" class="timeline">
 <div class="timeline-track" aria-hidden="true"><div id="career-line-fill" class="timeline-fill"></div></div>
@@ -76,8 +70,8 @@ For over a decade this URL was a Bootstrap template apologizing for being unfini
 </div>
 </section>
 <section id="contact" class="section reveal" aria-labelledby="contact-heading">
-<h2 id="contact-heading" class="contact-title">Say hi</h2>
-<p class="contact-copy">My old site had a contact form that didn’t work. I deleted it to save us both the disappointment — just send an email.</p>
+<h2 id="contact-heading" class="contact-title">Contact</h2>
+<p class="contact-copy">Reach out by email or connect on GitHub and LinkedIn.</p>
 <div class="link-row">
 <button class="ul-link" type="button" data-copy-email>mahendra.norman@gmail.com</button>
 <a class="ul-link" href="https://github.com/normandra" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
@@ -86,28 +80,9 @@ For over a decade this URL was a Bootstrap template apologizing for being unfini
 </div>
 <footer class="footer">
 <span>Norman Mahendra · Poland</span>
-<button id="dnp-btn" class="dnp-btn" type="button">do not press</button>
 </footer>
 </section>
 </main>
-<!-- Minimalist Mochi Shiba Easter Egg -->
-<div id="mochi-peek" class="mochi-peek" aria-hidden="true">
-<span id="mochi-bubble" class="mochi-bubble">woof. stop.</span>
-<svg class="mochi-svg" viewBox="0 0 110 86" fill="none">
-<path d="M26 38 L18 10 L44 26 Z" fill="#e59a4c" stroke="#141413" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M84 38 L92 10 L66 26 Z" fill="#e59a4c" stroke="#141413" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M28 36 L24 18 L39 28 Z" fill="#f7d5b2"/>
-<path d="M82 36 L86 18 L71 28 Z" fill="#f7d5b2"/>
-<path d="M18 86 C18 46 30 24 55 24 C80 24 92 46 92 86 Z" fill="#e59a4c" stroke="#141413" stroke-width="2.5"/>
-<path d="M24 86 C26 60 36 52 55 52 C74 52 84 60 86 86 Z" fill="#faf5ec"/>
-<circle cx="42" cy="46" r="3.5" fill="#141413"/>
-<circle cx="68" cy="46" r="3.5" fill="#141413"/>
-<ellipse cx="55" cy="56" rx="5.5" ry="4" fill="#141413"/>
-<path d="M49 62 Q55 68 61 62" stroke="#141413" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-<circle cx="34" cy="56" r="4" fill="#f4978e" opacity="0.55"/>
-<circle cx="76" cy="56" r="4" fill="#f4978e" opacity="0.55"/>
-</svg>
-</div>
-<script type="module" src="./app.js?v=15"></script>
+<script type="module" src="./app.js?v=16"></script>
 </body>
 </html>

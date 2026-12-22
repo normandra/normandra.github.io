@@ -1,44 +1,4 @@
-import { initBackgroundCats } from './cats.js?v=15';
-
-const STATUS_NOTES = [
-  'finally updated after ~12 years',
-  'formerly "unfinished site / lazy dev"',
-  'somewhere over the rainbow (poland)',
-  'still no working contact form, sorry',
-  'ok you can stop clicking this now',
-  'seriously, scroll down',
-];
-
-const CAREER_COPY = {
-  minimal: {
-    google: 'Software Engineer',
-    zalando: 'Software Engineer — Payments & Payment Integration',
-    erganto: 'Co-Founder & Software Developer — Graph Optimization',
-    dcaiti: 'Student Software Engineer — Real-time Computer Vision on Android',
-    tuberlin: 'B.Sc. Computer Science',
-  },
-  honest: {
-    google: 'Software Engineer. Mostly still locating the best snacks.',
-    zalando: 'Made sure people could pay for shoes without checkout catching fire.',
-    erganto: 'Co-founded a startup to do "some graph optimization" (actual quote from my LinkedIn).',
-    dcaiti: 'Convinced Android phones to see things in real time while surviving university.',
-    tuberlin: 'Learned enough Computer Science to get a degree and eventually build a Pac-Man clone.',
-  },
-  linkedin: {
-    google: 'Humbled & thrilled to announce I am synergizing next-gen scale paradigms. Thoughts? ♻️',
-    zalando: 'Spearheaded hyper-resilient European commerce monetization journeys at web-scale.',
-    erganto: 'Disrupted legacy graph topologies as a 0→1 visionary founder.',
-    dcaiti: 'Pioneered edge-native mobile perception pipelines before AI was even cool.',
-    tuberlin: 'Architected foundational algorithmic thinking. Here’s what Mensa coffee taught me about B2B SaaS.',
-  },
-};
-
-const COPY_NOTES = [
-  'Copied',
-  'Copied again',
-  'Still in your clipboard',
-  'Ok you really want to email me',
-];
+import { initBackgroundCats } from './cats.js?v=16';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -61,35 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.dataset.theme = next;
     if (e.isTrusted) localStorage.setItem('nm_theme', next);
     syncThemeBtn();
-  });
-
-  let statusIdx = 0;
-  const statusBtn = $('#status-btn');
-  statusBtn?.addEventListener('click', () => {
-    statusIdx = (statusIdx + 1) % STATUS_NOTES.length;
-    statusBtn.textContent = STATUS_NOTES[statusIdx];
-  });
-
-  const toneBtns = $$('.tone-btn');
-  toneBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const lines = CAREER_COPY[btn.dataset.tone];
-      if (!lines) return;
-      toneBtns.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-pressed', String(active));
-      });
-      $$('.career-desc[data-role]').forEach((el) => {
-        const text = lines[el.dataset.role];
-        if (!text) return;
-        el.classList.add('is-fading');
-        setTimeout(() => {
-          el.textContent = text;
-          el.classList.remove('is-fading');
-        }, reduceMotion ? 0 : 120);
-      });
-    });
   });
 
   if (!reduceMotion && 'IntersectionObserver' in window) {
@@ -125,7 +56,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('scroll', () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScroll); }, { passive: true });
   updateScroll();
 
-  let copyCount = 0;
   let copyTimer = 0;
   $$('[data-copy-email]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -141,43 +71,10 @@ document.addEventListener('DOMContentLoaded', () => {
         ok = document.execCommand('copy');
         ta.remove();
       }
-      const msg = ok ? COPY_NOTES[Math.min(copyCount, COPY_NOTES.length - 1)] : email;
-      copyCount += 1;
+      const msg = ok ? 'Copied' : email;
       $$('.copy-note').forEach((n) => { n.textContent = msg; });
       clearTimeout(copyTimer);
       copyTimer = setTimeout(() => { $$('.copy-note').forEach((n) => { n.textContent = ''; }); }, 2400);
     });
-  });
-
-  const dnpBtn = $('#dnp-btn');
-  const mochiPeek = $('#mochi-peek');
-  const mochiBubble = $('#mochi-bubble');
-  let dnpState = 0;
-  let hideTimer = 0;
-  dnpBtn?.addEventListener('click', () => {
-    clearTimeout(hideTimer);
-    if (dnpState === 0) {
-      dnpState = 1;
-      dnpBtn.textContent = 'i said do not press';
-      if (mochiBubble) mochiBubble.textContent = 'woof. stop.';
-      mochiPeek?.setAttribute('aria-hidden', 'false');
-      mochiPeek?.classList.add('is-shown');
-    } else if (dnpState === 1) {
-      dnpState = 2;
-      dnpBtn.textContent = 'fix gravity';
-      if (mochiBubble) mochiBubble.textContent = 'happy now?';
-      mochiPeek?.setAttribute('aria-hidden', 'false');
-      mochiPeek?.classList.add('is-shown');
-      document.body.classList.add('zero-g');
-    } else {
-      dnpState = 0;
-      dnpBtn.textContent = 'do not press';
-      document.body.classList.remove('zero-g');
-      if (mochiBubble) mochiBubble.textContent = 'thank you.';
-      hideTimer = setTimeout(() => {
-        mochiPeek?.classList.remove('is-shown');
-        mochiPeek?.setAttribute('aria-hidden', 'true');
-      }, 900);
-    }
   });
 });

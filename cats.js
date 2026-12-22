@@ -1,5 +1,5 @@
 // Full-viewport @ferk248 Callipeg-inspired 2D animation simulation of Biscuit & Miso with storyboard margin props & click-noise AI.
-import { createCatRenderer } from './catart.js?v=15';
+import { createCatRenderer } from './catart.js?v=16';
 
 const PALETTES = {
   light: {
@@ -571,21 +571,12 @@ export function initBackgroundCats(canvas) {
         candidates.push({ el, action, rect: r });
       }
     };
-    document.querySelectorAll('.tone-btn:not(.is-active)').forEach((el) => {
-      addCandidate(el, 'click');
-      addCandidate(el, 'click');
-    });
-    const statusBtn = document.querySelector('#status-btn');
-    addCandidate(statusBtn, 'click');
-    addCandidate(statusBtn, 'click');
-    document.querySelectorAll('.ul-link, .brand, .career-org').forEach((el) => addCandidate(el, 'knock'));
+    document.querySelectorAll('.ul-link, .brand, .career-org, .career-dates, .nav-links a').forEach((el) => addCandidate(el, 'knock'));
     const themeBtn = document.querySelector('#theme-btn');
     if (themeBtn) {
       const canFlipTheme = (simElapsed - lastThemeBat > 45) && (simElapsed - lastUserThemeToggle > 15);
       addCandidate(themeBtn, canFlipTheme ? 'theme' : 'knock');
     }
-    const dnpBtn = document.querySelector('#dnp-btn');
-    if (dnpBtn) addCandidate(dnpBtn, dnpBtn.textContent.trim() === 'do not press' ? 'dnp' : 'knock');
     if (!candidates.length) return null;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
@@ -633,16 +624,6 @@ export function initBackgroundCats(canvas) {
       cat.mark = wreck ? '#' : '!';
       cat.markTimer = 0.95;
       if (!wreck) startStartle(cat, cat.x + cat.dir * 18, cat.y);
-    } else if (action === 'dnp') {
-      el.click();
-      if (wreck) knockAskew();
-      cat.mark = wreck ? '#' : '!';
-      cat.markTimer = 0.9;
-      if (!wreck) {
-        setTimeout(() => {
-          if (cat.goal !== 'nap' && cat.rampageTimer <= 0) startStartle(cat, vw - 40, vh - 40);
-        }, 260);
-      }
     } else {
       knockAskew();
       cat.mark = wreck ? '#' : '♪';
@@ -706,8 +687,7 @@ export function initBackgroundCats(canvas) {
           comps.push({ el, action, rect: r });
         }
       };
-      document.querySelectorAll('.tone-btn:not(.is-active), #status-btn').forEach((el) => addComp(el, Math.random() < 0.6 ? 'click' : 'knock'));
-      document.querySelectorAll('h1, .ul-link, .brand, .career-org, .career-dates, .nav-links a, #dnp-btn').forEach((el) => addComp(el, 'knock'));
+      document.querySelectorAll('h1, .ul-link, .brand, .career-org, .career-dates, .nav-links a').forEach((el) => addComp(el, 'knock'));
       const themeBtn = document.querySelector('#theme-btn');
       if (themeBtn) {
         const canFlipTheme = (simElapsed - lastThemeBat > 30) && (simElapsed - lastUserThemeToggle > 12);

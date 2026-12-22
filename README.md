@@ -2,5 +2,5 @@
 
 Minimal personal webpage for **Norman Mahendra** at **[https://normandra.github.io/](https://normandra.github.io/)**.
 
-- Zero frameworks or build tools (`index.html`, `styles.css`, `app.js`, `catroom.js`, `favicon.svg`).
-- Warm architectural paper default with optional dark mode toggle, interactive career tone switcher, a line-art simulation of two cats living in a room (`catroom.js`), and a hidden Mochi Shiba Easter egg.
+- Zero frameworks or build tools (`index.html`, `styles.css`, `app.js`, `cats.js`, `catart.js`, `assets/`, `favicon.svg`).
+- Warm architectural paper default with optional dark mode toggle and two interactive animated cats (Biscuit & Miso) that wander the margins, steal words, and bat page elements.
